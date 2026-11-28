@@ -681,11 +681,12 @@ if(typeof auth!=='undefined'&&auth&&auth.onAuthStateChanged)auth.onAuthStateChan
         var title = String(p.linkTitle || (tiktok ? 'TikTok video' : 'YouTube video'));
         var id = String(p.linkId || ''), url = String(p.linkUrl || '');
         var thumb = /^https:\/\//.test(p.linkThumb || '') ? p.linkThumb : (!tiktok && /^[A-Za-z0-9_-]{11}$/.test(id) ? 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' : '');
-        return '<div class="vlink vlink-' + provider + '" data-vlink data-provider="' + provider + '" data-id="' + plain(id) + '" data-url="' + plain(url) + '">'
+        var short = !tiktok && /youtube\.com\/shorts\//.test(url);
+        return '<div class="vlink vlink-' + provider + (short ? ' vlink-short' : '') + '" data-vlink data-provider="' + provider + '" data-id="' + plain(id) + '" data-url="' + plain(url) + '">'
             + '<div class="vlink-media"><button type="button" class="vlink-thumb" data-vlink-play aria-label="Play video: ' + plain(title) + '">'
             + (thumb ? '<img src="' + plain(thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '')
             + '<span class="vlink-play"></span></button></div>'
-            + '<div class="vlink-info"><span class="vlink-chip">' + (tiktok ? 'TikTok' : 'YouTube') + '</span><b class="vlink-title">' + plain(title) + '</b><small>' + (tiktok ? 'tiktok.com' : 'youtube.com') + '</small></div></div>';
+            + '<div class="vlink-info"><span class="vlink-chip">' + (tiktok ? 'TikTok' : short ? 'YouTube Shorts' : 'YouTube') + '</span><b class="vlink-title">' + plain(title) + '</b><small>' + (tiktok ? 'tiktok.com' : 'youtube.com') + '</small></div></div>';
     }
     window.afLinkCardHtml = linkCardHtml;
     function safeVideoUrl(u) { return /^https:\/\/(www\.)?(youtube\.com|youtu\.be|tiktok\.com)\//.test(u || '') ? u : ''; }
