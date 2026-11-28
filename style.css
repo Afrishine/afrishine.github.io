@@ -361,8 +361,9 @@ a.ct-btn:active{background:#1a2030}
 /* ===== VIDEO LINK POSTS (YouTube / TikTok) ===== */
 .vlink{margin:10px 0 4px;border-radius:14px;overflow:hidden;background:#10141d;border:1px solid #2c3446}
 .vlink-media{position:relative;width:100%;aspect-ratio:16/9;background:#05070c}
-.vlink-tiktok .vlink-media{aspect-ratio:9/16;max-height:78vh;max-height:78dvh}
-.vlink-media.is-error{aspect-ratio:auto;max-height:none}
+.vlink-tiktok .vlink-media,.vlink-short .vlink-media{aspect-ratio:9/16;height:auto;width:100%;max-width:calc(78vh * 9 / 16);max-width:calc(78dvh * 9 / 16);margin:0 auto}
+.vlink-short .vlink-thumb{background:linear-gradient(160deg,#2a0f14,#0a0a12 60%,#12060a)}
+.vlink-media.is-error{aspect-ratio:auto;max-height:none;max-width:none}
 .vlink-thumb{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;display:block;cursor:pointer;background:linear-gradient(160deg,#0f2f78,#0a1740 60%,#0a0f22)}
 .vlink-tiktok .vlink-thumb{background:linear-gradient(160deg,#1a1325,#0a0a12 55%,#1d0f1c)}
 .vlink-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
