@@ -19,7 +19,7 @@ var APP_FILES = [
   './app-extras.js',
   './afrishine-academy.js', './afrishine-security.js', './afrishine-payouts.js', './afrishine-badges.js', './afrishine-gifts.js',
   './skills-core.js', './skills-library.js', './skills-pro.js', './skills-freelance.js', './skills-community.js', './skills-booking.js',
-  './pwa-gate.js', './academy-hero.jpg', './icon-192.png', './icon-512.png', './manifest.json'
+  './pwa-gate.js','./video-thumbs.js', './academy-hero.jpg', './icon-192.png', './icon-512.png', './manifest.json'
 ];
 
 // Install: every file is cached on its own, so one missing file never stops the installation
