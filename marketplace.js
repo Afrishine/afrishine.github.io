@@ -6,7 +6,7 @@
 'use strict';
 
 /* ---------- settings ---------- */
-var SITE = 'https://afrishinegithubio.vercel.app';            // used for product share links
+var SITE = 'https://afrishine.vercel.app';            // used for product share links
 var marketWorker = 'https://afrishine-media.usherluckyelie.workers.dev';
 var SAVED_KEY = 'afrishine_market_saved_v1', REPORTED_KEY = 'afrishine_market_reported_v1';
 
