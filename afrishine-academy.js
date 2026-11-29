@@ -6,7 +6,7 @@
 (function () {
 'use strict';
 
-var HUB_URL = 'https://afrishinegithubio.vercel.app/';
+var HUB_URL = 'https://afrishine.vercel.app/';
 var SKILLS_URL = 'https://afrishine-skills.vercel.app';
 var MEDIA_BASE = 'https://afrishine-media.usherluckyelie.workers.dev/media/';
 
