@@ -39,7 +39,7 @@ function loadPostEngagement(card) {
         const comments = yield ref.collection('comments').orderBy('createdAt', 'asc').limit(10).get();
         const box = card.querySelector('[data-comments-list]');
         if (box)
-            box.innerHTML = comments.docs.map(d => { const c = d.data(); return '<p class="comment-line"><b>' + safeText(c.authorName || 'Member') + ':</b> ' + safeText(c.text || '') + '</p>'; }).join('');
+            box.innerHTML = comments.docs.map(d => { const c = d.data(); return '<p class="comment-line"><b' + (c.uid ? ' data-sync-uid="' + safeText(c.uid) + '"' : '') + '>' + safeText(c.authorName || 'Member') + ':</b> ' + safeText(c.text || '') + '</p>'; }).join('');
     }
     catch (e) {
         console.warn('Engagement load failed:', e);
