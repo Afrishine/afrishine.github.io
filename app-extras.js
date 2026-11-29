@@ -932,7 +932,7 @@ if(typeof auth!=='undefined'&&auth&&auth.onAuthStateChanged)auth.onAuthStateChan
         ref.get().then(function (snap) {
             var d = snap.exists ? snap.data() : {};
             return ref.delete().then(function () {
-                [].concat(d.mediaKey ? [d.mediaKey] : [], d.imageKey ? [d.imageKey] : [], d.images || [], d.imageUrls || [], d.videoUrl ? [d.videoUrl] : []).forEach(function (u) { if (window.workerDelete) window.workerDelete(u).catch(function () { }); });
+                [].concat(d.mediaKey ? [d.mediaKey] : [], d.thumbKey ? [d.thumbKey] : [], d.imageKey ? [d.imageKey] : [], d.images || [], d.imageUrls || [], d.videoUrl ? [d.videoUrl] : []).forEach(function (u) { if (window.workerDelete) window.workerDelete(u).catch(function () { }); });
                 if (reportId && rcol) return db.collection(rcol).doc(reportId).update({ status: 'reviewed', reviewedAt: firebase.firestore.FieldValue.serverTimestamp(), reviewedBy: currentFirebaseUser.uid }).catch(function () { });
             });
         }).then(function () { notice('Deleted.'); admRender(ADM.tab); }).catch(function (e) { notice(firebaseErrorMessage(e)); });
