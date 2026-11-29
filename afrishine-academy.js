@@ -124,7 +124,7 @@ window.afAcademyReload = function () { academy.at = 0; return loadAcademyFiles(t
 var piOnly = /^afrishine-skills/i.test(location.hostname);   // Afrishine Skills address: Pi sign-in only, no link to the Hub
 var ownAddress = /^afrishine-(academy|skills)/i.test(location.hostname) || /[?&]mode=academy\b/.test(location.search);
 
-var AC_PAGES = { academy: 1, trafficRules: 1, trafficList: 1, acLibrary: 1, acServices: 1, acFreelance: 1, acCommunity: 1, acBooking: 1, acStore: 1, acInbox: 1, acChannel: 1 };
+var AC_PAGES = { academy: 1, trafficRules: 1, trafficList: 1, acLibrary: 1, acServices: 1, acFreelance: 1, acCommunity: 1, acBooking: 1, acStore: 1, acInbox: 1, acChannel: 1, memberProfile: 1 };
 var SECTIONS = {
   library:   { id: 'acLibrary',   icon: '📖', title: 'E-Library', sub: 'Courses, guides and resources.' },
   services:  { id: 'acServices',  icon: '🧰', title: 'Professional Services', sub: 'Electricians, CCTV installers and other experts.' },
