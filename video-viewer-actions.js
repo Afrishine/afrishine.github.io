@@ -610,6 +610,7 @@
             isRepost: true, originalPostId: origId, originalAuthor: origAuthor,
             createdAt: stamp()
           };
+          if (typeof x.post.thumbUrl === 'string' && WORKER_MEDIA.test(x.post.thumbUrl)) doc.thumbUrl = x.post.thumbUrl;
           if (typeof x.post.title === 'string' && x.post.title && x.post.title.length <= 100) doc.title = x.post.title;
           if (typeof x.post.durationSeconds === 'number' && isFinite(x.post.durationSeconds) && x.post.durationSeconds >= 0) doc.durationSeconds = Math.round(x.post.durationSeconds);
           return d.collection('posts').add(doc).then(function () {
@@ -642,7 +643,9 @@
     }
     function commentNode(id, uid, name, text, when, mine) {
       var row = mk('div', 'vx-c');
-      row.appendChild(mk('b', null, niceName(name) || 'Member'));
+      var nb = mk('b', null, niceName(name) || 'Member');
+      if (validUid(uid)) nb.setAttribute('data-vx-cuid', uid);
+      row.appendChild(nb);
       row.appendChild(document.createTextNode(String(text || '')));
       var sm = mk('small', null, when || '');
       if (mine) {
@@ -653,6 +656,21 @@
       }
       row.appendChild(sm);
       return row;
+    }
+    /* comments store the name used when they were written: show each member's current username instead */
+    function freshNames(list) {
+      var els = list.querySelectorAll('[data-vx-cuid]'), seen = {}, i, uid;
+      for (i = 0; i < els.length; i++) {
+        uid = els[i].getAttribute('data-vx-cuid');
+        if (seen[uid]) continue; seen[uid] = 1;
+        (function (u) {
+          getProfile(u).then(function (p) {
+            var nm = niceName(p && p.username); if (!nm || !list.parentNode) return;
+            var all = list.querySelectorAll('[data-vx-cuid]'), j;
+            for (j = 0; j < all.length; j++) if (all[j].getAttribute('data-vx-cuid') === u) all[j].textContent = nm;
+          });
+        })(uid);
+      }
     }
     function loadComments(item, list) {
       var x = item.__vx, u = me();
@@ -672,6 +690,7 @@
           list.appendChild(commentNode(docs[i].id, c.uid, c.authorName, c.text, when, !!(u && c.uid === u.uid)));
         }
         list.scrollTop = list.scrollHeight;
+        freshNames(list);
       }).then(null, function (e) {
         if (sheetItem !== item) return;
         list.innerHTML = '';
