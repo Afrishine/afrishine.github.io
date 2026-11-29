@@ -6,32 +6,44 @@
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#080a10">
 <link rel="apple-touch-icon" href="/icon-192.png">
-<meta name="description" content="Afrishine Hub is an African all-in-one platform for talent, learning, shopping, travel, digital jobs and community connection.">
+<meta name="description" content="Afrishine Hub is the African platform for talent, a Marketplace and shopping store, security solutions, learning (Afrishine Academy), digital jobs and community. Show your talent, buy, sell and learn on Afrishine.">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080a10'/%3E%3Ctext x='32' y='43' font-size='30' font-family='Arial' font-weight='900' font-style='italic' text-anchor='middle' fill='%23ffb91f'%3EAH%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://afrishine-media.usherluckyelie.workers.dev" crossorigin>
 <meta name="google-site-verification" content="h7q7UayKtmaSy3J6x4vbtNJrREPyw0O_Q7gU6-GWSKs">
-<meta name="robots" content="index, follow">
-<meta name="author" content="Afrishine Hub">
-<link rel="canonical" href="https://afrishinegithubio.vercel.app/">
-<meta property="og:title" content="Afrishine Hub">
-<meta property="og:description" content="Your Hub, Your Solutions. Discover talent, connect, learn, shop and explore opportunities.">
-<meta property="og:url" content="https://afrishinegithubio.vercel.app/">
-<meta property="og:image" content="https://afrishinegithubio.vercel.app/og-image.jpg">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="keywords" content="Afrishine, Afrishine Hub, Afrishayne, Afrishyne, Talent Hub, Talent, Marketplace, Shopping Store, Afrishine Security Solutions, Afrishine Academy, Rwanda, Africa">
+<meta name="application-name" content="Afrishine Hub">
+<meta name="apple-mobile-web-app-title" content="Afrishine Hub">
+<link rel="canonical" href="https://afrishine.vercel.app/" id="afCanon">
+<script>if(/^afrishine-skills/i.test(location.hostname))document.getElementById("afCanon").href="https://afrishine-skills.vercel.app/";</script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Afrishine Hub">
+<meta property="og:title" content="Afrishine Hub – Talent Hub, Marketplace &amp; Shopping Store">
+<meta property="og:description" content="Show your talent, buy and sell in the Marketplace, shop security solutions and learn with Afrishine Academy. All on Afrishine Hub.">
+<meta property="og:url" content="https://afrishine.vercel.app/">
+<meta property="og:image" content="https://afrishine.vercel.app/og-hub-2026.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:site_name" content="Afrishine Hub">
+<meta property="og:image:alt" content="Afrishine Hub – Your Hub, Your Solutions">
 <meta name="twitter:card" content="summary_large_image">
-<meta property="og:type" content="website">
-<title>Afrishine Hub — Your Hub, Your Solutions</title>
+<meta name="twitter:image" content="https://afrishine.vercel.app/og-hub-2026.jpg">
+<meta name="twitter:title" content="Afrishine Hub – Talent Hub, Marketplace &amp; Shopping Store">
+<meta name="twitter:description" content="Show your talent, buy and sell in the Marketplace, shop security solutions and learn with Afrishine Academy.">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://afrishine.vercel.app/#site","url":"https://afrishine.vercel.app/","name":"Afrishine Hub","alternateName":["Afrishine","Afrishayne","Afrishyne","Talent Hub","Afrishine Marketplace"],"inLanguage":"en"},{"@type":"Organization","@id":"https://afrishine.vercel.app/#org","name":"Afrishine Hub","alternateName":["Afrishine","Afrishine Security Solutions","Afrishine Academy"],"url":"https://afrishine.vercel.app/","logo":"https://afrishine.vercel.app/icon-192.png","areaServed":"Africa"}]}</script>
+
+<meta name="author" content="Afrishine Hub">
+<title>Afrishine Hub – Talent Hub, Marketplace, Shopping Store &amp; Academy | Afrishine</title>
 
 <link rel="stylesheet" href="/style.css">
-<script>if(/^afrishine-academy/i.test(location.hostname)||/[?&]mode=academy\b/.test(location.search))document.documentElement.className+=" academy-only"</script>
+<link rel="stylesheet" href="/skills.css">
+<script>window.AF_SKILLS=/^afrishine-skills/i.test(location.hostname);if(/^afrishine-(academy|skills)/i.test(location.hostname)||/[?&]mode=academy\b/.test(location.search))document.documentElement.className+=" academy-only"</script>
 </head>
 <body>
-<noscript><p style="padding:24px;text-align:center;background:#080a10;color:#fff">Afrishine Hub needs JavaScript. Please enable JavaScript in your browser and reload this page.</p></noscript>
+<noscript><p style="padding:24px;text-align:center;background:#080a10;color:#fff">Afrishine Hub needs JavaScript. Please enable JavaScript in your browser and reload this page.</p>
+<section style="padding:24px;background:#080a10;color:#fff;max-width:720px;margin:auto"><h1>Afrishine Hub</h1><p>Afrishine Hub (also searched as Afrishine, Afrishayne or Afrishyne) is an African platform with a <b>Talent Hub</b> to show your talent, a <b>Marketplace</b> and <b>Shopping Store</b> to buy and sell, <b>Afrishine Security Solutions</b> for CCTV, alarms, phones, computers and TVs, <b>Afrishine Academy</b> for learning, digital jobs and a community.</p><ul><li><a href="/talent">Talent Hub</a></li><li><a href="/marketplace">Marketplace and Shopping Store</a></li><li><a href="/solution">Afrishine Security Solutions</a></li><li><a href="/academy">Afrishine Academy</a></li><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li></ul></section></noscript>
 <div class="app">
 <header>
 <a class="brand" href="#home" data-page="home"><b class="brand-mark">AH</b><span><strong><span style="color:var(--gold)">Afrishine</span> Hub</strong><small>Your Hub, Your Solutions</small></span></a>
@@ -75,11 +87,12 @@
 </div></section>
 <section class="page" id="travel"><div class="lp"><button class="lp-back" type="button" onclick="showPage('home')">‹ Back</button><section class="lp-hero"><div class="lp-art" aria-hidden="true">✈️</div><span class="lp-pill">✈ Travel Booking</span><h2>Explore the World with <b>Afrishine</b></h2><p class="lp-tag">Book Flights, Hotels &amp; More</p><p class="lp-text">Plan your next journey easily and travel with confidence.</p><button type="button" class="lp-cta" onclick="afGate('travel')">Booking Now →</button></section>
 <section class="lp-sec"><h3><span>★</span> Search Trip</h3><div class="lp-grid c2"><button type="button" class="lp-card big" onclick="afGate('travel')"><i aria-hidden="true">✈️</i>Flight Booking<small>Book the best fares</small></button><button type="button" class="lp-card big" onclick="afGate('travel')"><i aria-hidden="true">🏨</i>Hotel Booking<small>Stay in comfort</small></button><button type="button" class="lp-card big" onclick="afGate('travel')"><i aria-hidden="true">🚗</i>Car Rentals<small>Travel with ease</small></button><button type="button" class="lp-card big" onclick="afGate('travel')"><i aria-hidden="true">🏝️</i>Tour Packages<small>Explore amazing places</small></button></div><div class="lp-trust"><span><i>🛡️</i>Safe &amp; Secure</span><span><i>🎧</i>24/7 Support</span><span><i>🌍</i>Best Prices</span></div></section><div class="lp-bottom"><button type="button" class="lp-cta" onclick="afGate('travel')">Search Trip →</button><p class="lp-note">Be the first to know when this service becomes available in your area.</p></div></div></section>
-<section class="page" id="academy"><div class="lp"><button class="lp-back" type="button" onclick="showPage('home')">‹ Back</button><section class="lp-hero"><div class="lp-art" aria-hidden="true">🎓</div><span class="lp-pill">🎓 Online Learning</span><h2>Welcome to <b>Afrishine Academy</b></h2><p class="lp-tag">Learn. Grow. Succeed.</p><p class="lp-text">Gain in-demand skills and unlock better opportunities in AI, Business, Trading and more.</p><button type="button" class="lp-cta" onclick="afGate('academy')">Start Learning →</button></section>
+<section class="page" id="academy"><div class="lp"><button class="lp-back" type="button" onclick="showPage('home')">‹ Back</button><section class="ac-banner"><div class="ac-banner-text"><h2>Afrishine <b>Skills</b></h2><p class="ac-banner-sub">Learn Today, Build Tomorrow</p><i class="ac-line" aria-hidden="true"></i><p class="ac-banner-desc">Gain in-demand skills and unlock better opportunities in AI, Business, Trading and more.</p></div><img class="ac-banner-img" src="/academy-hero.jpg" alt="" width="322" height="328" decoding="async"></section><section class="ac-tiles" aria-label="Afrishine Skills sections"><button type="button" class="ac-tile" data-ac-go="library"><span class="ac-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#0a1740" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5C5 4 8.500 4 12 6c3.500-2 7-2 10-.5V19c-3-1.500-6.500-1.500-10 .5-3.500-2-7-2-10-.5z"/><path d="M12 6v13.500"/></svg></span><b>E-Library</b><small>Access courses, guides &amp; resources</small><span class="ac-go" aria-hidden="true">➜</span></button><button type="button" class="ac-tile" data-ac-go="services"><span class="ac-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#0a1740" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></span><b>Professional Services</b><small>Electricians, CCTV installers and others</small><span class="ac-go" aria-hidden="true">➜</span></button><button type="button" class="ac-tile" data-ac-go="freelance"><span class="ac-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#0a1740" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="10" r="2"/><circle cx="19" cy="10" r="2"/><path d="M6.500 20c0-3.500 2.500-6 5.500-6s5.500 2.500 5.500 6M1.500 18c0-2 1.500-3.500 3.500-3.500M22.500 18c0-2-1.500-3.500-3.500-3.500"/></svg></span><b>Freelance</b><small>Website, design, programming</small><span class="ac-go" aria-hidden="true">➜</span></button><button type="button" class="ac-tile" data-ac-go="community"><span class="ac-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#0a1740" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="10" r="2"/><circle cx="19" cy="10" r="2"/><path d="M6.500 20c0-3.500 2.500-6 5.500-6s5.500 2.500 5.500 6"/></svg></span><b>Community</b><small>Connect, learn and share</small><span class="ac-go" aria-hidden="true">➜</span></button><button type="button" class="ac-tile" data-ac-go="booking"><span class="ac-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#0a1740" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18m-11 5 2 2 4-4"/></svg></span><b>Book A Service</b><small>Book an expert fast</small><span class="ac-go" aria-hidden="true">➜</span></button><button type="button" class="ac-tile" data-ac-go="store"><span class="ac-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#0a1740" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span><b>Afrishine Store</b><small>Phone accessories, electronics and more.</small><span class="ac-go" aria-hidden="true">➜</span></button></section>
 <section class="lp-sec"><h3>Our Course Categories</h3><p class="lp-sub">Explore a wide range of courses designed for your success.</p><div class="lp-grid c3"><div class="lp-course"><div class="ico" aria-hidden="true">🤖</div><strong>AI &amp; Innovation</strong><p>Artificial Intelligence, Prompt Engineering &amp; AI Tools.</p><button type="button" onclick="afGate('academy')">Explore Courses →</button></div><div class="lp-course"><div class="ico" aria-hidden="true">📊</div><strong>Trading</strong><p>Forex, Gold (XAUUSD) &amp; Technical Analysis.</p><button type="button" onclick="afGate('academy')">Explore Courses →</button></div><div class="lp-course"><div class="ico" aria-hidden="true">🏙️</div><strong>Business</strong><p>Entrepreneurship, Digital Marketing &amp; Online Business.</p><button type="button" onclick="afGate('academy')">Explore Courses →</button></div><div class="lp-course"><div class="ico" aria-hidden="true">💻</div><strong>Technology</strong><p>Programming, Web Development &amp; Cyber Safety.</p><button type="button" onclick="afGate('academy')">Explore Courses →</button></div><div class="lp-course"><div class="ico" aria-hidden="true">🪙</div><strong>Finance</strong><p>Personal Finance, Investment &amp; Financial Literacy.</p><button type="button" onclick="afGate('academy')">Explore Courses →</button></div><div class="lp-course"><div class="ico" aria-hidden="true">📷</div><strong>Creative Skills</strong><p>Graphic Design, Video Editing &amp; Photography.</p><button type="button" onclick="afGate('academy')">Explore Courses →</button></div></div><div class="lp-free"><h3>Free Courses</h3><p class="lp-sub">Start learning today at no cost.</p><button type="button" class="lp-feature" data-open-traffic><i aria-hidden="true">🚦</i><span><b>Amategeko y’umuhanda</b><small>Igazeti ya Leta, ibyapa, amabwiriza n’ibindi</small></span><em>FREE</em></button></div><div class="lp-trust"><span><i>🏆</i>Expert Instructors</span><span><i>📜</i>Certificate of Completion</span><span><i>🎧</i>24/7 Support</span></div></section><div class="lp-bottom"><button type="button" class="lp-cta" onclick="afGate('academy')">▶ Start Learning</button><p class="lp-note">Build a brighter future with Afrishine Academy</p></div></div></section>
 <section class="page" id="jobs"><div class="lp"><button class="lp-back" type="button" onclick="showPage('home')">‹ Back</button><section class="lp-hero"><div class="lp-art" aria-hidden="true">💼</div><span class="lp-pill">💼 Digital Jobs</span><h2>Find Your <b>Dream Job</b></h2><p class="lp-tag">Work. Grow. Succeed.</p><p class="lp-text">Discover verified job opportunities from top employers and companies around the world.</p><button type="button" class="lp-cta" onclick="afGate('jobs')">Explore Now →</button></section>
 <section class="lp-sec"><div class="lp-why"><div><h3><span>★</span> Why Choose Afrishine Jobs?</h3><ul><li>Verified Job Listings</li><li>Remote &amp; Local Opportunities</li><li>Career Growth Support</li><li>Skill Development Resources</li></ul></div><div class="lp-badge" aria-hidden="true">💼<b>JOBS</b></div></div></section>
 <section class="lp-sec"><h3><span>📈</span> Find Job</h3><div class="lp-grid c3"><button type="button" class="lp-card" onclick="afGate('jobs')"><i aria-hidden="true">💻</i>IT &amp; Tech</button><button type="button" class="lp-card" onclick="afGate('jobs')"><i aria-hidden="true">📣</i>Marketing</button><button type="button" class="lp-card" onclick="afGate('jobs')"><i aria-hidden="true">📈</i>Business</button><button type="button" class="lp-card" onclick="afGate('jobs')"><i aria-hidden="true">🩺</i>Health</button><button type="button" class="lp-card" onclick="afGate('jobs')"><i aria-hidden="true">🎓</i>Education</button><button type="button" class="lp-card" onclick="afGate('jobs')"><i aria-hidden="true">⚙️</i>Others</button></div></section><div class="lp-bottom"><button type="button" class="lp-cta" onclick="afGate('jobs')">Find Job →</button><p class="lp-note">Be the first to know when new job opportunities are available.</p></div></div></section>
+<section class="page" id="secshop"></section>
 <section class="page" id="shop">
   <div class="market-topbar">
     <button class="market-back" type="button" onclick="marketGoBack()" aria-label="Back">‹</button>
@@ -88,7 +101,7 @@
   </div>
   <p class="muted market-intro">Discover products, ask for what you need and connect directly with sellers across Rwanda.</p>
   <div class="shop-options">
-    <div class="shop-card buy"><div style="font-size:30px">🛍️</div><b>Buy Products</b><p>Find what you need</p><button class="white-btn" onclick="marketSetView('all')">Explore Now →</button></div>
+    <div class="shop-card buy"><div style="font-size:30px">🛍️</div><b>Buy Products</b><p>Find what you need</p><button class="white-btn" onclick="afSecOpen()">Explore Now →</button></div>
     <div class="shop-card sell"><div style="font-size:30px">🏷️</div><b>Sell Products</b><p>Reach more customers</p><button class="white-btn" onclick="marketOpenSell()">Start Selling →</button></div>
   </div>
   <div class="market-search-wrap"><span>⌕</span><input id="marketSearchInput" type="search" placeholder="Search products, e.g. CCTV camera, Home..." oninput="marketRenderProducts()"><button type="button" onclick="document.getElementById('marketSearchInput').value='';marketRenderProducts()">✕</button></div>
@@ -178,7 +191,7 @@
 </div></section>
 <section class="page" id="admin"><div class="eyebrow">ADMINISTRATION</div><h1>Admin Dashboard</h1><p class="muted">Monitor and manage everything happening on Afrishine Hub.</p>
 <div class="adm-tabs" id="admTabs" role="tablist" aria-label="Admin sections">
-<button type="button" class="on" data-adm-tab="overview">Overview</button><button type="button" data-adm-tab="members">Members</button><button type="button" data-adm-tab="content">Content</button><button type="button" data-adm-tab="reports">Reports</button><button type="button" data-adm-tab="verify">Verification</button><button type="button" data-adm-tab="academy">Academy</button><button type="button" data-adm-tab="storage">Storage</button></div>
+<button type="button" class="on" data-adm-tab="overview">Overview</button><button type="button" data-adm-tab="members">Members</button><button type="button" data-adm-tab="content">Content</button><button type="button" data-adm-tab="reports">Reports</button><button type="button" data-adm-tab="verify">Verification</button><button type="button" data-adm-tab="academy">Academy</button><button type="button" data-adm-tab="orders">Orders</button><button type="button" data-adm-tab="security">Security</button><button type="button" data-adm-tab="payouts">Pi Payouts</button><button type="button" data-adm-tab="badges">Pi Badges</button><button type="button" data-adm-tab="storage">Storage</button></div>
 <div id="admBody"></div></section>
 <section class="page" id="contact"><div class="eyebrow">WE ARE HERE TO HELP</div><h1>Contact Us</h1><p class="muted">Get in touch with Afrishine Hub for support, questions and business inquiries.</p>
 <section class="panel"><h2>About Afrishine Hub</h2><p>Afrishine Hub is a Rwandan digital platform where creators share their talent, people buy and sell in the Marketplace, and members access more services such as learning, jobs and travel, all in one place.</p></section>
@@ -221,7 +234,7 @@
  <div class="video-viewer-feed" id="videoViewerFeed"></div>
 </div>
 <div class="market-modal" id="marketLoginModal" role="dialog" aria-modal="true" aria-label="Marketplace sign in"><div class="market-modal-card"><div style="font-size:34px">🔐</div><h2>Sign in to continue</h2><p class="muted" style="margin:8px auto">Sign in with Google to sell products and contact sellers. You can browse products without signing in.</p><button class="gold" onclick="marketplaceGoogleLogin()">Continue with Google</button><button class="secondary" style="width:100%;margin-top:9px" onclick="closeMarketplaceLogin()">Cancel</button><p class="creator-hint" id="marketLoginMessage"></p></div></div><div id="notice" class="notice" role="status" aria-live="polite"></div>
-<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<script>if(/PiBrowser/i.test(navigator.userAgent)){var piS=document.createElement("script");piS.src="https://sdk.minepi.com/pi-sdk.js";piS.async=true;piS.onload=function(){window.dispatchEvent(new Event("pi-sdk-ready"))};document.head.appendChild(piS)}</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -235,6 +248,17 @@
 <script src="/marketplace.js"></script>
 <script src="/app-extras.js"></script>
 <script src="/afrishine-academy.js"></script>
+<script src="/skills-core.js"></script>
+<script src="/skills-library.js"></script>
+<script src="/skills-pro.js"></script>
+<script src="/skills-freelance.js"></script>
+<script src="/skills-community.js"></script>
+<script src="/skills-booking.js"></script>
+<script src="/pwa-gate.js"></script>
+<script src="/video-thumbs.js"></script>
+<script src="/afrishine-security.js"></script>
+<script src="/afrishine-payouts.js"></script>
+<script src="/afrishine-badges.js"></script>
 
 <link rel="stylesheet" href="/creator-dashboard.css">
 <script src="/creator-dashboard.js"></script>
@@ -250,6 +274,7 @@
 <script src="afrishine-feed.js"></script>
 <script src="/afrishine-wallet.js"></script>
 <script src="/admin-wallet.js"></script>
+<script src="/afrishine-gifts.js"></script>
 <script src="/afrishine-p2p.js"></script>
 
 </body>
