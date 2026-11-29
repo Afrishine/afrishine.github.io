@@ -29,7 +29,7 @@ function needAny() {
   say('Please create an account or sign in first.'); if (typeof window.showPage === 'function') window.showPage('profile');
   return Promise.resolve(null);
 }
-function myName() { var u = anyUser(); return String((u && u.displayName) || (AFA.myName ? AFA.myName() : '') || 'Afrishine Member').slice(0, 60); }
+function myName() { var u = anyUser(), c = u && pcache[u.uid]; if (u && (!c || Date.now() - c.t > 60000)) profiles([u.uid]); return String((c && c.v.name) || (u && u.displayName) || (AFA.myName ? AFA.myName() : '') || 'Afrishine Member').slice(0, 60); }
 function isAdmin() { return window.__afIsAdmin === true; }
 var vcache = {};
 function verified(uid) {
@@ -38,17 +38,41 @@ function verified(uid) {
   var p = AFA.isVerified ? AFA.isVerified(uid) : Promise.resolve(false);
   vcache[uid] = { t: Date.now(), p: p }; return p;
 }
-function profiles(uids) {          // uid -> {verified, photo}
-  var out = {}, list = uids.filter(function (u, i) { return u && uids.indexOf(u) === i; }).slice(0, 60);
+var pcache = {};                    // uid -> { t, v:{verified, photo, name} }
+function profiles(uids) {          // uid -> {verified, photo, name} (current username and photo from publicProfiles)
+  var out = {}, list = uids.filter(function (u, i) { return u && uids.indexOf(u) === i; }).slice(0, 60), now = Date.now();
   return Promise.all(list.map(function (u) {
+    var c = pcache[u]; if (c && now - c.t < 60000) { out[u] = c.v; return null; }
     return fdb().collection('publicProfiles').doc(u).get().then(function (s) {
       var d = s.exists ? s.data() : {}, until = ms(d.verifiedUntil);
-      out[u] = { verified: d.verified === true && (!until || until > Date.now()), photo: d.photoURL || '' };
-    }).catch(function () { out[u] = { verified: false, photo: '' }; });
+      out[u] = { verified: d.verified === true && (!until || until > Date.now()), photo: d.photoURL || '', name: String(d.username || '').slice(0, 60) };
+    }).catch(function () { out[u] = { verified: false, photo: '', name: '' }; }).then(function () { pcache[u] = { t: Date.now(), v: out[u] }; });
   })).then(function () { return out; });
 }
+function nameOf(uid, fallback) { var c = pcache[uid]; return (c && c.v.name) || fallback || 'Member'; }
 function vchip(on) { return on ? '<span class="as-verified">✓ Verified</span>' : ''; }
-function avatar(name, photo, cls) { return '<span class="sk-av ' + (cls || '') + '">' + esc(String(name || 'A').charAt(0).toUpperCase()) + (photo ? '<img src="' + esc(photo) + '" alt="" loading="lazy">' : '') + '</span>'; }
+function avatar(name, photo, cls, uid) { return '<span class="sk-av ' + (cls || '') + '"' + (uid ? ' data-live-av="' + esc(uid) + '"' : '') + '>' + esc(String(name || 'A').charAt(0).toUpperCase()) + (photo ? '<img src="' + esc(photo) + '" alt="" loading="lazy">' : '') + '</span>'; }
+
+/* who(): avatar + current name of a member; tapping it opens the member's profile */
+function who(uid, name, photo, cls) { return '<span class="sk-who" data-sk="member" data-id="' + esc(uid) + '">' + avatar(name, photo, cls, uid) + '<b data-live-name="' + esc(uid) + '">' + esc(name || 'Member') + '</b></span>'; }
+function liveName(uid, name) { return '<span data-live-name="' + esc(uid) + '">' + esc(name || 'Member') + '</span>'; }
+/* Names and photos written into posts when they were made go out of date when a member edits the profile:
+   every element marked data-live-name / data-live-av is refreshed from publicProfiles as soon as it appears */
+var liveTimer = 0;
+function liveSync() {
+  var els = document.querySelectorAll('[data-live-name],[data-live-av]'), uids = [];
+  Array.prototype.forEach.call(els, function (el) { var u = el.getAttribute('data-live-name') || el.getAttribute('data-live-av'); if (u && uids.indexOf(u) < 0) uids.push(u); });
+  if (!uids.length) return;
+  profiles(uids).then(function (pf) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-live-name]'), function (el) { var q = pf[el.getAttribute('data-live-name')]; if (q && q.name && el.textContent !== q.name) el.textContent = q.name; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-live-av]'), function (el) {
+      var q = pf[el.getAttribute('data-live-av')]; if (!q) return;
+      if (q.name) el.firstChild && el.firstChild.nodeType === 3 && (el.firstChild.nodeValue = q.name.charAt(0).toUpperCase());
+      var img = el.querySelector('img'); if (q.photo && (!img || img.getAttribute('src') !== q.photo)) { if (!img) { img = document.createElement('img'); img.alt = ''; el.appendChild(img); } img.src = q.photo; }
+    });
+  });
+}
+if (window.MutationObserver) new MutationObserver(function () { clearTimeout(liveTimer); liveTimer = setTimeout(liveSync, 200); }).observe(document.body, { childList: true, subtree: true });
 
 /* ---------- sheet (bottom) and screen (full page) ---------- */
 function closeSheet() { var o = $('skSheet'); if (o) o.remove(); if (!document.querySelector('.as-ov')) document.body.classList.remove('as-lock'); }
@@ -145,8 +169,30 @@ function empty(icon, title, text, btn) { return '<div class="ac-soon"><i aria-hi
 
 AF.esc = esc; AF.$ = $; AF.say = say; AF.db = fdb; AF.ts = ts; AF.ms = ms; AF.stamp = stamp; AF.fmtDate = fmtDate; AF.stars = stars; AF.snip = snip;
 AF.anyUser = anyUser; AF.piUser = piUser; AF.needPi = needPi; AF.needAny = needAny; AF.myName = myName; AF.isAdmin = isAdmin;
-AF.verified = verified; AF.profiles = profiles; AF.vchip = vchip; AF.avatar = avatar;
+AF.verified = verified; AF.profiles = profiles; AF.who = who; AF.liveName = liveName; AF.nameOf = nameOf; AF.liveSync = liveSync; AF.vchip = vchip; AF.avatar = avatar;
 AF.sheet = sheet; AF.closeSheet = closeSheet; AF.screen = screen; AF.closeScreen = closeScreen;
 AF.on = on; AF.mount = mount; AF.body = body; AF.upload = upload; AF.chat = chat; AF.val = val; AF.busy = busy; AF.chips = chips; AF.empty = empty;
 window.afSkills = AF;
+
+/* tap a member name / photo: open the member's profile (photo, bio, Follow) with a Message button */
+on('member', function (el) {
+  var uid = el.getAttribute('data-id'); if (!uid) return;
+  closeSheet(); closeScreen();
+  if (typeof window.openMemberProfile === 'function') window.openMemberProfile(uid);
+});
+(function () {
+  var base = window.openMemberProfile; if (typeof base !== 'function' || base.__sk) return;
+  var w = function (uid) {
+    return Promise.resolve(base.apply(this, arguments)).then(function () {
+      var me = anyUser(), host = document.getElementById('memberProfileContent');
+      if (!me || !host || !uid || uid === me.uid || host.querySelector('#skMemberMsg')) return;
+      var b = document.createElement('button'); b.type = 'button'; b.id = 'skMemberMsg'; b.className = 'secondary'; b.style.marginTop = '10px'; b.textContent = '✉ Message';
+      b.addEventListener('click', function () {
+        var h = host.querySelector('h2'); if (typeof window.startConversation === 'function') window.startConversation(uid, (h && h.textContent) || nameOf(uid, 'Member'));
+      });
+      host.appendChild(b);
+    });
+  };
+  w.__sk = true; window.openMemberProfile = w;
+})();
 })();
