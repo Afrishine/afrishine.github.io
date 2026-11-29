@@ -722,9 +722,13 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
             if (button) button.textContent = 'Uploading…';
         }
                 const up = yield workerUpload(uploadFile);
+                let thumb = {};
+                if (type === 'video' && typeof window.afVideoThumb === 'function' && typeof window.afThumbUpload === 'function') {
+                    try { const tb = yield window.afVideoThumb(uploadFile), tu = yield window.afThumbUpload(tb); thumb = { thumbUrl: tu.url, thumbKey: tu.key }; } catch (_) { thumb = {}; }
+                }
                 const caption = ($('postText') && $('postText').value.trim()) || '';
                 const title = ($('ahMediaTitle') && $('ahMediaTitle').value.trim()) || '';
-                yield dbx.collection('posts').add(Object.assign({ uid: u.uid, authorName: u.displayName || 'Afrishine Member', text: caption, title, type, mediaType: type, mediaUrl: up.url, mediaKey: up.key, source: window.createSource || createSource || 'hub', createdAt: serverTime() }, (type === 'video' ? { durationSeconds: Math.round(duration) } : {})));
+                yield dbx.collection('posts').add(Object.assign({ uid: u.uid, authorName: u.displayName || 'Afrishine Member', text: caption, title, type, mediaType: type, mediaUrl: up.url, mediaKey: up.key, source: window.createSource || createSource || 'hub', createdAt: serverTime() }, (type === 'video' ? Object.assign({ durationSeconds: Math.round(duration) }, thumb) : {})));
                 say('Your media has been uploaded successfully.');
                 if (typeof closeCreator === 'function')
                     closeCreator();
@@ -1013,8 +1017,9 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
             const ref = firestore().collection('posts').doc(id), snap = yield ref.get();
             if (!snap.exists || snap.data().uid !== u.uid)
                 throw new Error('This is not your post.');
-            const mediaKey = snap.data().mediaKey;
+            const mediaKey = snap.data().mediaKey, thumbKey = snap.data().thumbKey;
             yield ref.delete();
+            if (thumbKey && typeof workerDelete === 'function') { try { yield workerDelete(thumbKey); } catch (_) { } }
             if (mediaKey && typeof workerDelete === 'function') {
                 try {
                     yield workerDelete(mediaKey);
