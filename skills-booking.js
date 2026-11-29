@@ -51,7 +51,7 @@ function paintLists() {
 }
 AF.on('bk-tab', function (el) { S.tab = el.getAttribute('data-id'); paintLists(); });
 function card(b, as) {
-  var s = svc(b.service), who = as === 'pro' ? (b.clientName || 'Client') : (b.proUid ? (b.proName || 'Professional') : 'Anyone nearby');
+  var s = svc(b.service), who = as === 'pro' ? AF.liveName(b.clientUid, b.clientName || 'Client') : (b.proUid ? esc(b.proName || 'Professional') : 'Anyone nearby');
   var acts = '';
   if (as === 'client') {
     if (b.status === 'pending' || b.status === 'accepted') acts += '<button type="button" class="as-btn danger" data-sk="bk-set" data-id="' + esc(b.id) + '" data-to="cancelled">Cancel</button>';
@@ -64,7 +64,7 @@ function card(b, as) {
     if (b.proUid) acts += '<button type="button" class="as-btn ghost" data-sk="bk-chat" data-id="' + esc(b.id) + '" data-as="pro">💬 Message</button>';
   }
   return '<div class="sk-bk"><div class="sk-bk-top"><b>' + esc(s.icon + ' ' + (b.serviceName || s.name)) + '</b><span class="sk-st ' + esc(b.status) + '">' + esc(LABEL[b.status] || b.status) + '</span></div>' +
-    '<small>' + (as === 'pro' ? '👤 ' : '🧑‍🔧 ') + esc(who) + ' · 📅 ' + when(b) + '</small><small>📍 ' + esc(b.address || '') + '</small>' + (b.notes ? '<p>' + esc(b.notes) + '</p>' : '') +
+    '<small>' + (as === 'pro' ? '👤 ' : '🧑‍🔧 ') + who + ' · 📅 ' + when(b) + '</small><small>📍 ' + esc(b.address || '') + '</small>' + (b.notes ? '<p>' + esc(b.notes) + '</p>' : '') +
     '<small>💵 Pay after service' + (b.rated ? ' · ⭐ Rated' : '') + '</small>' + (acts ? '<div class="sk-bk-acts">' + acts + '</div>' : '') + '</div>';
 }
 function findB(id) { return S.mine.concat(S.reqs, S.open).filter(function (b) { return b.id === id; })[0]; }
