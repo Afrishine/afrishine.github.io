@@ -58,7 +58,7 @@ function find(uid) { return S.pros.filter(function (p) { return p.uid === uid; }
 function openPro(uid) {
   var p = find(uid); if (!p) return;
   var r = avg(uid), n = (S.rating[uid] || {}).n || 0, v = S.prof[uid] && S.prof[uid].verified, me = AF.piUser(), mine = me && me.uid === uid;
-  AF.sheet('<div class="sk-pro-head">' + AF.avatar(p.name, p.photo, 'xl') + '<div><h3>' + esc(p.name) + '</h3>' + AF.vchip(v) + '<small>' + esc(svc(p.category).icon + ' ' + svc(p.category).name) + '</small></div></div>' +
+  AF.sheet('<div class="sk-pro-head">' + AF.avatar(p.name, p.photo, 'xl') + '<div><h3>' + esc(p.name) + '</h3>' + AF.vchip(v) + '<small>' + esc(svc(p.category).icon + ' ' + svc(p.category).name) + '</small><button type="button" class="sk-link" data-sk="member" data-id="' + esc(p.uid) + '">👤 View profile</button></div></div>' +
     '<div class="sk-meta">' + (n ? '<span class="sk-tag">' + AF.stars(r) + ' ' + r.toFixed(1) + ' (' + n + ')</span>' : '<span class="sk-tag">New</span>') + (p.city ? '<span class="sk-tag">📍 ' + esc(p.city) + '</span>' : '') + (p.price ? '<span class="sk-tag">💰 ' + esc(p.price) + '</span>' : '') + '</div>' +
     '<p class="as-desc">' + esc(p.about || 'No description yet.') + '</p><div class="sk-reviews" id="skProRev"><p class="as-note">Loading reviews…</p></div>' +
     (mine ? '<div class="as-actions static"><button type="button" class="as-btn main" data-sk="pro-edit">✏️ Edit my profile</button><button type="button" class="as-btn danger" data-sk="pro-remove">Remove</button></div>'
