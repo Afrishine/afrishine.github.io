@@ -52,11 +52,12 @@
   var running = false;
   function backfill() {
     var u = curUser(), d = dbx(); if (!u || !d || running) return;
-    try { if (localStorage.getItem('afThumbFill_' + u.uid) === new Date().toDateString()) return; } catch (e) { }
+    try { if (localStorage.getItem('afThumbFill_' + u.uid) === 'done') return; } catch (e) { }
     running = true;
     d.collection('posts').where('uid', '==', u.uid).limit(60).get().then(function (snap) {
       var todo = snap.docs.filter(function (x) { var p = x.data(); return p.type === 'video' && !p.thumbUrl && typeof p.mediaUrl === 'string' && p.mediaUrl.indexOf(MEDIA) === 0 && p.visibility !== 'private'; }).slice(0, 5);
       var chain = Promise.resolve();
+      if (!todo.length) { try { localStorage.setItem('afThumbFill_' + u.uid, 'done'); } catch (e) { } }
       todo.forEach(function (x) {
         chain = chain.then(function () {
           return window.afVideoThumb(x.data().mediaUrl).then(window.afThumbUpload).then(function (t) {
@@ -65,10 +66,7 @@
         });
       });
       return chain;
-    }).catch(function () { }).then(function () {
-      running = false;
-      try { localStorage.setItem('afThumbFill_' + u.uid, new Date().toDateString()); } catch (e) { }
-    });
+    }).catch(function () { }).then(function () { running = false; });
   }
   function start() {
     var go = function () { setTimeout(backfill, 6000); };
