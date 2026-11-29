@@ -1,18 +1,18 @@
-/* Afrishine Hub: show members' CURRENT public name on older posts and listings.
+/* Afrishine Hub: show members' CURRENT public name on older posts, comments and listings.
    Posts store the author's name at the time they were written; this script replaces the visible
-   name with the member's current publicProfiles.username. Load AFTER the page scripts:
-   <script src="/profile-sync.js"></script> */
+   name with the member's current publicProfiles.username (works for Pi, Google and Email accounts).
+   Load AFTER the page scripts: <script src="/profile-sync.js"></script> */
 (function () {
   'use strict';
   try {
     var TTL = 5 * 60 * 1000, MAX_PER_ROUND = 30;
     var cache = {}, pending = {}, timer = null;
-    var SEL = '[data-open-profile], button[onclick*="openMemberProfile"]';
+    var SEL = '[data-open-profile], button[onclick*="openMemberProfile"], [data-sync-uid]';
 
     function dbx() { return (typeof db !== 'undefined') ? db : null; }
     function clean(raw) { raw = String(raw || '').trim(); if (raw.indexOf('@') > 0) raw = raw.split('@')[0]; return raw.slice(0, 60); }
     function uidOf(el) {
-      var u = el.getAttribute('data-open-profile');
+      var u = el.getAttribute('data-sync-uid') || el.getAttribute('data-open-profile');
       if (u) return u;
       var m = /openMemberProfile\(\s*['"]([^'"]+)['"]/.exec(el.getAttribute('onclick') || '');
       return m ? m[1] : '';
@@ -27,7 +27,10 @@
     function apply(el, name) {
       var node = firstText(el);
       if (!node || !name) return;
-      var t = node.nodeValue, cut = t.indexOf(' · '), next = cut >= 0 ? name + t.slice(cut) : name;
+      var t = node.nodeValue, cut = t.indexOf(' · '), next;
+      if (cut >= 0) next = name + t.slice(cut);                       // "Name · extra"
+      else if (/:\s*$/.test(t)) next = name + ':' + (/\s$/.test(t) ? ' ' : '');   // comment lines "Name:"
+      else next = name;
       if (t !== next) node.nodeValue = next;
     }
     function fetchProfile(uid) {
