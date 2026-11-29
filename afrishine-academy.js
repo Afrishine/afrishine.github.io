@@ -521,7 +521,7 @@ function dShort(t) { var m = ms2(t); return m ? new Date(m).toLocaleDateString(u
 function chanCard(p) {
   var me = chanUserNow(), canDel = (me && p.uid === me.uid) || window.__afIsAdmin === true;
   var card = typeof window.afLinkCardHtml === 'function' ? window.afLinkCardHtml({ linkProvider: p.linkProvider, linkId: p.linkId, linkUrl: p.linkUrl, linkTitle: p.linkTitle, linkThumb: p.linkThumb }) : '<a href="' + plain(p.linkUrl) + '" target="_blank" rel="noopener">' + plain(p.linkTitle || 'Open video') + '</a>';
-  return '<article class="ac-chan-item"><div class="ac-chan-head"><span class="ac-chan-av">' + plain(String(p.authorName || 'A').charAt(0).toUpperCase()) + '</span><div class="who"><b>' + plain(p.authorName || 'Member') + ' <span data-chan-ver="' + plain(p.uid) + '"></span></b><small>' + plain(dShort(p.createdAt)) + '</small></div>' +
+  return '<article class="ac-chan-item"><div class="ac-chan-head"><span class="ac-chan-av" data-sk="member" data-id="' + plain(p.uid) + '" data-live-av="' + plain(p.uid) + '">' + plain(String(p.authorName || 'A').charAt(0).toUpperCase()) + '</span><div class="who"><b data-sk="member" data-id="' + plain(p.uid) + '"><span data-live-name="' + plain(p.uid) + '">' + plain(p.authorName || 'Member') + '</span></b> <b><span data-chan-ver="' + plain(p.uid) + '"></span></b><small>' + plain(dShort(p.createdAt)) + '</small></div>' +
     (canDel ? '<button type="button" class="ac-chan-del" data-chan-del="' + plain(p.id) + '">Delete</button>' : '') + '</div>' +
     (p.text ? '<p class="ac-chan-cap">' + plain(p.text) + '</p>' : '') + card + '</article>';
 }
