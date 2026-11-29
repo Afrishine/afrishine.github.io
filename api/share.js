@@ -1,7 +1,7 @@
 // =============================================================================
 // AFRISHINE HUB - SHARE PREVIEW FUNCTION (Vercel Serverless Function)
 //
-// Share links look like  https://afrishinegithubio.vercel.app/share/posts/POST_ID
+// Share links look like  https://afrishine.vercel.app/share/posts/POST_ID
 // (see vercel.json). WhatsApp, Facebook, Telegram and other apps read the
 // Open Graph tags returned here, so every video / post shows ITS OWN thumbnail,
 // title and description. People who open the link are sent straight to that
@@ -13,10 +13,10 @@
 
 const PROJECT_ID = 'afrishine-hub';
 const API_KEY = process.env.FIREBASE_API_KEY || 'AIzaSyBnrdoguyhUd_E3I5RHqcQxHNVLa6kIMX4'; // public web key (same as index.html)
-const SITE = (process.env.SITE_URL || 'https://afrishinegithubio.vercel.app').replace(/\/$/, '');
+const SITE = (process.env.SITE_URL || 'https://afrishine.vercel.app').replace(/\/$/, '');
 const WORKER = 'https://afrishine-media.usherluckyelie.workers.dev';
 const SKILLS = 'https://afrishine-skills.vercel.app';
-const DEFAULT_IMAGE = SITE + '/og-image.jpg';
+const DEFAULT_IMAGE = SITE + '/og-hub-2026.jpg';
 const DEFAULT_TITLE = 'Afrishine Hub';
 const DEFAULT_DESC = 'Your Hub, Your Solutions. Discover talent, connect, learn, shop and explore opportunities.';
 const COLLECTIONS = { posts: 'posts', marketplacePosts: 'marketplacePosts', market: 'marketplacePosts', love_posts: 'love_posts', academyProducts: 'academyProducts' };
