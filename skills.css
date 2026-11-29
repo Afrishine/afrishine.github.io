@@ -87,3 +87,11 @@
 .sk-cert-in small{display:block;letter-spacing:2px;color:#7a5600;font-weight:800}.sk-cert-in h2{margin:8px 0;font-size:24px;color:#2b2208}.sk-cert-in h3{margin:6px 0;font-size:28px;color:#0d3b78;overflow-wrap:anywhere}.sk-cert-in h4{margin:6px 0;font-size:20px;color:#2b2208;overflow-wrap:anywhere}
 .sk-cert-in p{margin:4px 0;color:#4a3b10;font-size:14px}.sk-cert-date{font-weight:700}.sk-cert-seal{margin:10px 0;font-size:44px}
 @media print{body>*:not(#skScreen){display:none!important}#skScreen{position:static!important;display:block!important;background:#fff!important}.sk-top,.sk-noprint{display:none!important}.sk-scroll{overflow:visible!important;padding:0!important}}
+
+/* member name / photo that opens the profile */
+.sk-who{display:inline-flex;align-items:center;gap:8px;cursor:pointer;max-width:100%}
+.sk-who b{color:inherit}
+.sk-link{background:none;border:0;padding:4px 0;margin-top:2px;color:var(--gold,#f5b400);font-weight:700;font-size:13px;cursor:pointer;text-align:left}
+.ac-chan-av{position:relative;overflow:hidden;cursor:pointer}
+.ac-chan-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ac-chan-head .who b[data-sk="member"]{cursor:pointer}
