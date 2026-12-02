@@ -185,11 +185,10 @@ on('member', function (el) {
   var w = function (uid) {
     return Promise.resolve(base.apply(this, arguments)).then(function () {
       var me = anyUser(), host = document.getElementById('memberProfileContent');
-      if (!me || !host || !uid || uid === me.uid || host.querySelector('#skMemberMsg')) return;
+      if (!me || !host || !uid || uid === me.uid || host.querySelector('#skMemberMsg') || host.querySelector('[data-profile-message]')) return;   /* the Hub profile already has its own Send Message button */
       var b = document.createElement('button'); b.type = 'button'; b.id = 'skMemberMsg'; b.className = 'secondary'; b.style.marginTop = '10px'; b.textContent = '✉ Message';
       b.addEventListener('click', function () {
         var h = host.querySelector('h2'), nm = (h && h.textContent) || nameOf(uid, 'Member');
-        if (document.documentElement.classList.contains('academy-only')) { chat('dm_' + uid, uid, nm, 'Message', ''); return; }   /* Afrishine Skills: private chat in its Inbox */
         if (typeof window.startConversation === 'function') window.startConversation(uid, nm);
       });
       host.appendChild(b);
