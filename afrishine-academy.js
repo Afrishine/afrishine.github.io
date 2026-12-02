@@ -124,7 +124,7 @@ window.afAcademyReload = function () { academy.at = 0; return loadAcademyFiles(t
 var piOnly = /^afrishine-skills/i.test(location.hostname);   // Afrishine Skills address: Pi sign-in only, no link to the Hub
 var ownAddress = /^afrishine-(academy|skills)/i.test(location.hostname) || /[?&]mode=academy\b/.test(location.search);
 
-var AC_PAGES = { academy: 1, trafficRules: 1, trafficList: 1, acLibrary: 1, acServices: 1, acFreelance: 1, acCommunity: 1, acBooking: 1, acStore: 1, acInbox: 1, acChannel: 1, memberProfile: 1 };
+var AC_PAGES = { academy: 1, trafficRules: 1, trafficList: 1, acLibrary: 1, acServices: 1, acFreelance: 1, acCommunity: 1, acBooking: 1, acStore: 1, acInbox: 1, acChannel: 1, memberProfile: 1, inbox: 1, acWallet: 1 };
 var SECTIONS = {
   library:   { id: 'acLibrary',   icon: '📖', title: 'E-Library', sub: 'Courses, guides and resources.' },
   services:  { id: 'acServices',  icon: '🧰', title: 'Professional Services', sub: 'Electricians, CCTV installers and other experts.' },
@@ -140,6 +140,15 @@ function sectionPage(s, body) {
     '<div class="ac-head"><span class="ac-ico">' + s.icon + '</span><div><h2>' + plain(s.title) + '</h2><p>' + plain(s.sub) + '</p></div></div>' + body + '</div></section>';
 }
 function soon(text) { return '<div class="ac-soon"><i aria-hidden="true">⏳</i><b>Coming soon</b><p>' + plain(text) + '</p></div>'; }
+/* My Wallet (Afrishine Skills): every amount is 0 until the matching feature records activity; the real Pi balance stays in the Pi Wallet app */
+function walletBody() {
+  function tile(ico, label, val, unit, cls) { return '<div class="ac-w-tile ' + (cls || '') + '"><i aria-hidden="true">' + ico + '</i><small>' + label + '</small><b data-ac-w="' + label.toLowerCase().replace(/[^a-z]+/g, '') + '">' + val + '</b><em>' + unit + '</em></div>'; }
+  return '<div class="ac-w-card"><small>Total from your activity</small><b><span id="acWTotal">0</span> <em>π</em></b><p>Sales, services, jobs and gifts you earn on Afrishine Skills.</p></div>' +
+    '<div class="ac-w-grid">' + tile('⬇️', 'Received', 0, 'Pi') + tile('⬆️', 'Send', 0, 'Pi') + tile('🎁', 'Earn', 0, 'Gift') +
+    '<div class="ac-w-tile ac-w-conv"><i aria-hidden="true">🔁</i><small>Convert</small><b>Gift ~ Pi</b><button type="button" class="ac-w-soon" disabled>Coming soon</button></div></div>' +
+    '<h3 class="ac-w-h">Recent activity</h3><div class="ac-soon"><i aria-hidden="true">🧾</i><b>No activity yet</b><p>Your received, sent and gift activity will appear here.</p></div>' +
+    '<p class="ac-w-note">These amounts show your activity inside Afrishine Skills. Your real Pi balance is always in your Pi Wallet app.</p>';
+}
 if (holder) {
   holder.insertAdjacentHTML('beforeend',
     sectionPage(SECTIONS.library, '<div id="acLibraryBody"></div>') +
@@ -149,6 +158,7 @@ if (holder) {
     sectionPage(SECTIONS.booking, soon('You will be able to book an expert directly from here.')) +
     sectionPage(SECTIONS.store, '<div id="acStoreBody"></div>') +
     sectionPage({ id: 'acInbox', icon: '✉️', title: 'Inbox', sub: 'Your messages.' }, soon('Messages will be available here.')) +
+    sectionPage({ id: 'acWallet', icon: '👛', title: 'My Wallet', sub: 'Your Pi activity on Afrishine Skills.' }, walletBody()) +
     sectionPage({ id: 'acChannel', icon: '📺', title: 'Channel', sub: 'Share your YouTube or TikTok video link.' }, '<div id="acChannelBody"></div>'));
 }
 function paintLibrary() {
@@ -180,18 +190,21 @@ var ICO = {
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-5.5h4V20"/></svg>',
   channel: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.200 0-7.800.4A2.600 2.600 0 0 0 2.400 7.200C2 8.800 2 12 2 12s0 3.200.4 4.800a2.600 2.600 0 0 0 1.800 1.800C5.800 19 12 19 12 19s6.200 0 7.800-.4a2.600 2.600 0 0 0 1.800-1.800c.4-1.600.4-4.800.4-4.800s0-3.200-.4-4.800ZM10 15.200V8.800l5.500 3.200Z"/></svg>',
   inbox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg>',
+  wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5A2.500 2.500 0 0 1 6.500 5H18v3"/><rect x="3" y="7.500" width="18" height="12" rx="3"/><path d="M16 13.500h2.500"/></svg>',
   profile: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.200"/><path d="M4 21c0-4.200 3.600-7 8-7s8 2.800 8 7Z"/></svg>'
 };
 nav.innerHTML = '<div class="ac-pill">' +
   '<button type="button" data-ac-nav="home">' + ICO.home + '<small>Home</small></button>' +
   '<button type="button" class="chan" data-ac-nav="channel"><span class="ch-ico">' + ICO.channel + '</span><small>Channel</small></button>' +
   '<button type="button" data-ac-nav="inbox">' + ICO.inbox + '<small>Inbox</small></button>' +
+  '<button type="button" data-ac-nav="wallet">' + ICO.wallet + '<small>Wallet</small></button>' +
   '<button type="button" data-ac-nav="profile">' + ICO.profile + '<small>Profile</small></button></div>';
 document.body.appendChild(nav);
 function navGo(k) {
   if (k === 'home') showPage('academy');
   else if (k === 'channel') showPage('acChannel');
   else if (k === 'inbox') showPage(ownAddress ? 'acInbox' : 'inbox');
+  else if (k === 'wallet') showPage('acWallet');
   else if (k === 'profile') showPage('profile');
 }
 document.addEventListener('click', function (e) {
@@ -201,7 +214,7 @@ document.addEventListener('click', function (e) {
   if (t) { var s = SECTIONS[t.getAttribute('data-ac-go')]; if (s) showPage(s.id); }
 });
 function markNav(id) {
-  var key = id === 'academy' || id === 'trafficRules' || id === 'trafficList' || (id.indexOf('ac') === 0 && id !== 'acChannel' && id !== 'acInbox') ? 'home' : id === 'acChannel' ? 'channel' : id === 'acInbox' ? 'inbox' : id === 'profile' ? 'profile' : '';
+  var key = id === 'academy' || id === 'trafficRules' || id === 'trafficList' || (id.indexOf('ac') === 0 && id !== 'acChannel' && id !== 'acInbox' && id !== 'acWallet') ? 'home' : id === 'acChannel' ? 'channel' : (id === 'acInbox' || id === 'inbox') ? 'inbox' : id === 'acWallet' ? 'wallet' : id === 'profile' ? 'profile' : '';
   Array.prototype.forEach.call(nav.querySelectorAll('[data-ac-nav]'), function (b) { b.classList.toggle('active', b.getAttribute('data-ac-nav') === key); });
 }
 /* The Academy has its own bottom navigation; the Hub one is hidden while an Academy page is open */
@@ -437,10 +450,17 @@ function paintInbox() {
   var u = curUser();
   if (!u) { host.innerHTML = '<div class="ac-soon"><i aria-hidden="true">✉️</i><b>Sign in to see your messages</b><p>Chats with Store buyers and sellers appear here.</p><button type="button" class="as-btn main" data-as="signin">Sign in with Pi</button></div>'; return; }
   host.innerHTML = '<p class="as-note">Loading…</p>';
-  db.collection('academyChats').where('members', 'array-contains', u.uid).limit(50).get().then(function (snap) {
-    var rows = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).sort(function (a, b) { return ms2(b.updatedAt) - ms2(a.updatedAt); });
-    host.innerHTML = rows.length ? rows.map(function (c) { var other = c.sellerUid === u.uid ? c.buyerName : c.sellerName; return '<button type="button" class="as-chatrow" data-as="open-chat" data-id="' + plain(c.id) + '" data-t="' + plain(c.title) + '"><span class="as-av">' + plain(String(other || 'A').charAt(0).toUpperCase()) + '</span><div><b>' + plain(other || 'Member') + '</b><small>' + plain(c.title) + ' — ' + plain(c.last || 'New chat') + '</small></div></button>'; }).join('') : '<div class="ac-soon"><i aria-hidden="true">✉️</i><b>No messages yet</b><p>Tap Chat on a product to talk to the seller.</p></div>';
-  }).catch(function () { host.innerHTML = '<p class="as-note">Could not load messages.</p>'; });
+  var q1 = db.collection('academyChats').where('members', 'array-contains', u.uid).limit(50).get().then(function (snap) {
+    return snap.docs.map(function (d) { var c = Object.assign({ id: d.id }, d.data()); var other = c.sellerUid === u.uid ? c.buyerName : c.sellerName; return { t: ms2(c.updatedAt), html: '<button type="button" class="as-chatrow" data-as="open-chat" data-id="' + plain(c.id) + '" data-t="' + plain(c.title) + '"><span class="as-av">' + plain(String(other || 'A').charAt(0).toUpperCase()) + '</span><div><b>' + plain(other || 'Member') + '</b><small>' + plain(c.title) + ' — ' + plain(c.last || 'New chat') + '</small></div></button>' }; });
+  }, function () { return null; });
+  var q2 = db.collection('conversations').where('participants', 'array-contains', u.uid).limit(50).get().then(function (snap) {
+    return snap.docs.map(function (d) { var c = d.data(), ou = (c.participants || []).filter(function (x) { return x !== u.uid; })[0] || '', nm = (c.participantNames && c.participantNames[ou]) || 'Member'; return { t: ms2(c.updatedAt), html: '<button type="button" class="as-chatrow" data-as="open-hub" data-id="' + plain(ou) + '" data-t="' + plain(nm) + '"><span class="as-av">' + plain(String(nm).charAt(0).toUpperCase()) + '</span><div><b>' + plain(nm) + '</b><small>Message — ' + plain(typeof c.lastMessage === 'string' && c.lastMessage ? c.lastMessage.slice(0, 80) : 'Open chat') + '</small></div></button>' }; });
+  }, function () { return null; });
+  Promise.all([q1, q2]).then(function (r) {
+    if (r[0] === null && r[1] === null) { host.innerHTML = '<p class="as-note">Could not load messages.</p>'; return; }
+    var rows = (r[0] || []).concat(r[1] || []).sort(function (a, b) { return b.t - a.t; });
+    host.innerHTML = rows.length ? rows.map(function (x) { return x.html; }).join('') : '<div class="ac-soon"><i aria-hidden="true">✉️</i><b>No messages yet</b><p>Tap a member\'s name or photo, then Send Message, to start a chat.</p></div>';
+  });
 }
 
 /* ---- sell (Verified members only) ---- */
@@ -504,6 +524,7 @@ document.addEventListener('click', function (e) {
   else if (a === 'delete') removeProduct(id);
   else if (a === 'messages') myMessages();
   else if (a === 'open-chat') openChat(id, b.getAttribute('data-t') || 'Chat');
+  else if (a === 'open-hub') { if (typeof startConversation === 'function') startConversation(id, b.getAttribute('data-t') || 'Member'); }
   else if (a === 'signin') needUser().then(function () { paintInbox(); });
 });
 /* Deep link from a shared product: /?store=ID */
@@ -763,7 +784,7 @@ document.addEventListener('click', function (e) {
 /* ================= 2. ACADEMY-ONLY MODE (own address) ================= */
 if (!ownAddress) return;
 
-var ALLOWED = { academy: 1, trafficRules: 1, trafficList: 1, profile: 1, settings: 1, contact: 1, acLibrary: 1, acServices: 1, acFreelance: 1, acCommunity: 1, acBooking: 1, acStore: 1, acInbox: 1, acChannel: 1, memberProfile: 1 };
+var ALLOWED = { academy: 1, trafficRules: 1, trafficList: 1, profile: 1, settings: 1, contact: 1, acLibrary: 1, acServices: 1, acFreelance: 1, acCommunity: 1, acBooking: 1, acStore: 1, acInbox: 1, acChannel: 1, memberProfile: 1, inbox: 1, acWallet: 1 };
 document.documentElement.classList.add('academy-only');
 document.body.classList.add('academy-only');
 document.title = 'Afrishine Skills · Learn. Create. Teach. Earn.';
