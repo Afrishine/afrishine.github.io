@@ -763,7 +763,7 @@ document.addEventListener('click', function (e) {
 /* ================= 2. ACADEMY-ONLY MODE (own address) ================= */
 if (!ownAddress) return;
 
-var ALLOWED = { academy: 1, trafficRules: 1, trafficList: 1, profile: 1, settings: 1, contact: 1, acLibrary: 1, acServices: 1, acFreelance: 1, acCommunity: 1, acBooking: 1, acStore: 1, acInbox: 1, acChannel: 1 };
+var ALLOWED = { academy: 1, trafficRules: 1, trafficList: 1, profile: 1, settings: 1, contact: 1, acLibrary: 1, acServices: 1, acFreelance: 1, acCommunity: 1, acBooking: 1, acStore: 1, acInbox: 1, acChannel: 1, memberProfile: 1 };
 document.documentElement.classList.add('academy-only');
 document.body.classList.add('academy-only');
 document.title = 'Afrishine Skills · Learn. Create. Teach. Earn.';
