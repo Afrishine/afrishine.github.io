@@ -64,5 +64,35 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/home.png",
+      "sizes": "720x1480",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Afrishine Hub home"
+    },
+    {
+      "src": "/screenshots/marketplace.png",
+      "sizes": "720x1480",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Marketplace"
+    },
+    {
+      "src": "/screenshots/community.png",
+      "sizes": "720x1480",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Community"
+    },
+    {
+      "src": "/screenshots/skills.png",
+      "sizes": "720x1480",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Afrishine Skills"
+    }
   ]
 }
