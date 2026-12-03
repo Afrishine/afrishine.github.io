@@ -409,7 +409,7 @@
       '<div class="sec-msgs" id="secMsgs"><div class="sec-empty">Loading…</div></div><div class="sec-compose"><input id="secChatInput" maxlength="1000" placeholder="Write a message…" autocomplete="off"><button type="button" class="sec-btn gold" data-a="chatSend">Send</button></div>';
     if (S.unsubChat) { try { S.unsubChat(); } catch (e) { } }
     S.chatRoom = room;
-    S.unsubChat = dbx().collection('secChats').doc(room).collection('messages').orderBy('createdAt', 'desc').limit(100).onSnapshot(function (s) {
+    S.unsubChat = dbx().collection('secChats').doc(room).collection('messages').orderBy('createdAt', 'desc').limit(50).onSnapshot(function (s) {
       var a = []; s.forEach(function (d) { a.push(d.data()); }); a.reverse();
       var box = $('secMsgs'); if (!box) return;
       box.innerHTML = a.length ? a.map(function (x) { var mine = x.uid === u.uid; return '<div class="sec-msg ' + (mine ? 'me' : '') + '">' + (mine ? '' : avatar(x.name, x.photo, 'sm')) + '<div class="b"><small>' + (mine ? 'You' : esc(x.name)) + ' · ' + when(x.createdAt) + '</small><p>' + esc(x.text).replace(/\n/g, '<br>') + '</p></div></div>'; }).join('') : '<div class="sec-empty">No messages yet. Say hello 👋</div>';
