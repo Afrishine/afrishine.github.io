@@ -322,9 +322,8 @@ function marketplacePublicName(value) { var n = String(value || '').trim(); retu
 /* Offline-ready shell: cache the site shell and reuse cached scripts on slow connections. */
 (function () {
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-        window.addEventListener('load', function () {
-            navigator.serviceWorker.register('./sw.js').catch(function (err) { console.warn('Afrishine offline cache unavailable:', err); });
-        });
+        /* register straight away (not only after 'load') so the worker is visible to PWA scanners and installs sooner */
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function (err) { console.warn('Afrishine offline cache unavailable:', err); });
     }
 })();
 function showCreatorEligibilityMessage() {
