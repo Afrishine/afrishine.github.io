@@ -67,28 +67,28 @@
   ],
   "screenshots": [
     {
-      "src": "/screenshots/home.png",
+      "src": "/pwa-home.png",
       "sizes": "720x1480",
       "type": "image/png",
       "form_factor": "narrow",
       "label": "Afrishine Hub home"
     },
     {
-      "src": "/screenshots/marketplace.png",
+      "src": "/pwa-marketplace.png",
       "sizes": "720x1480",
       "type": "image/png",
       "form_factor": "narrow",
       "label": "Marketplace"
     },
     {
-      "src": "/screenshots/community.png",
+      "src": "/pwa-community.png",
       "sizes": "720x1480",
       "type": "image/png",
       "form_factor": "narrow",
       "label": "Community"
     },
     {
-      "src": "/screenshots/skills.png",
+      "src": "/pwa-skills.png",
       "sizes": "720x1480",
       "type": "image/png",
       "form_factor": "narrow",
