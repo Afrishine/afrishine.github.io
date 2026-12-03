@@ -83,7 +83,7 @@ function openItem(id) {
   h += '<div class="as-actions static"><button type="button" class="as-btn main" data-sk="lib-start" data-id="' + esc(f.id) + '">' + (done(f) ? '▶ Open again' : has ? '▶ Continue' : '▶ Start') + '</button>' +
     (done(f) ? '<button type="button" class="as-btn ghost" data-sk="lib-cert" data-id="' + esc(f.id) + '">🏅 Certificate</button>' : '<button type="button" class="as-btn ghost" data-sk="lib-complete" data-id="' + esc(f.id) + '">Mark completed</button>') + '</div>';
   var me = AF.piUser();
-  if (f.member && ((me && me.uid === f.uid) || AF.isAdmin())) h += '<div class="as-actions static"><button type="button" class="as-btn ghost" data-sk="lib-del" data-id="' + esc(f.id) + '">🗑 Delete this resource</button></div>';
+  if (f.member && (me && me.uid === f.uid)) h += '<div class="as-actions static"><button type="button" class="as-btn ghost" data-sk="lib-del" data-id="' + esc(f.id) + '">🗑 Delete this resource</button></div>';
   if (AF.isAdmin() && !f.member) h += '<div class="as-actions static"><button type="button" class="as-btn ghost" data-sk="lib-edit" data-id="' + esc(f.id) + '">✏️ Edit details (admin)</button></div>';
   h += '<div class="as-actions static"><button type="button" class="as-btn ghost" data-sk="close-sheet">Close</button></div>';
   AF.sheet(h);
