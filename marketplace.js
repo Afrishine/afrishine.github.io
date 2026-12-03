@@ -14,7 +14,7 @@ var SAVED_KEY = 'afrishine_market_saved_v1', REPORTED_KEY = 'afrishine_market_re
 var marketProducts = [], marketSavedIds = [], reportedIds = [];
 var marketDetailId = null, detailToken = 0, detailTab = 'reviews', rateValue = 0;
 var detailData = { reviews: [], comments: [], seller: null, reviewsError: false, commentsError: false };
-var marketCondition = 'all', marketLoadedAt = 0, marketLoadPromise = null;
+var marketCondition = 'all', marketLoadedAt = 0, marketLoadPromise = null, marketCursor = null, marketMore = false, MK_PAGE = 20;
 try { marketSavedIds = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); } catch (e) { marketSavedIds = []; }
 try { reportedIds = JSON.parse(localStorage.getItem(REPORTED_KEY) || '[]'); } catch (e) { reportedIds = []; }
 
@@ -167,16 +167,20 @@ window.marketRenderProducts = function (condition) {
   });
   $('marketProductCount').textContent = filtered.length + (filtered.length === 1 ? ' product' : ' products');
   feed.innerHTML = filtered.map(mCard).join('') || '<div class="empty-feed" style="grid-column:1/-1">No products match your search. Try another keyword.</div>';
+  var mb = $('marketMoreBtn');
+  if (marketMore) { if (!mb) { mb = document.createElement('button'); mb.id = 'marketMoreBtn'; mb.type = 'button'; mb.className = 'secondary'; mb.style.cssText = 'display:block;margin:14px auto'; mb.textContent = 'Load more products'; mb.addEventListener('click', function () { window.marketLoadMore(); }); feed.parentNode.insertBefore(mb, feed.nextSibling); } mb.disabled = false; }
+  else if (mb && mb.parentNode) mb.parentNode.removeChild(mb);
 };
 window.marketLoadProducts = function (force) {
   var feed = $('marketplaceFeed'); if (!feed) return Promise.resolve();
   if (marketLoadPromise) return marketLoadPromise;
-  if (!force && marketProducts.length && Date.now() - marketLoadedAt < 60000) { marketRenderProducts(); return Promise.resolve(); }
+  if (!force && marketProducts.length && Date.now() - marketLoadedAt < 300000) { marketRenderProducts(); return Promise.resolve(); }
   if (!mDb()) { feed.innerHTML = '<p class="empty-feed">We could not connect to Afrishine Hub services. Please check your connection and reload the page.</p>'; return Promise.resolve(); }
   feed.innerHTML = '<p class="empty-feed" style="grid-column:1/-1">Loading products…</p>';
   marketLoadPromise = (async function () {
     try {
-      var snap = await mDb().collection('marketplacePosts').orderBy('createdAt', 'desc').limit(100).get();
+      var snap = await mDb().collection('marketplacePosts').orderBy('createdAt', 'desc').limit(MK_PAGE).get();
+      marketCursor = snap.docs.length ? snap.docs[snap.docs.length - 1] : null; marketMore = snap.size >= MK_PAGE;
       marketProducts = snap.docs.map(function (d) { var p = d.data(); p.id = d.id; return p; }).filter(mIsProduct);
       marketLoadedAt = Date.now(); marketRenderProducts();
     } catch (e) {
@@ -185,6 +189,16 @@ window.marketLoadProducts = function (force) {
     } finally { marketLoadPromise = null; }
   })();
   return marketLoadPromise;
+};
+window.marketLoadMore = function () {
+  var feed = $('marketplaceFeed'); if (!feed || !marketMore || !marketCursor || marketLoadPromise) return;
+  var btn = $('marketMoreBtn'); if (btn) btn.disabled = true;
+  marketLoadPromise = mDb().collection('marketplacePosts').orderBy('createdAt', 'desc').startAfter(marketCursor).limit(MK_PAGE).get().then(function (snap) {
+    var have = {}; marketProducts.forEach(function (p) { have[p.id] = 1; });
+    marketCursor = snap.docs.length ? snap.docs[snap.docs.length - 1] : marketCursor; marketMore = snap.size >= MK_PAGE;
+    snap.docs.forEach(function (d) { var p = d.data(); p.id = d.id; if (!have[p.id] && mIsProduct(p)) marketProducts.push(p); });
+    marketLoadedAt = Date.now(); marketRenderProducts();
+  }).catch(function (e) { console.error('Marketplace more:', e); mNotice('Could not load more products.'); if (btn) btn.disabled = false; }).then(function () { marketLoadPromise = null; });
 };
 window.loadMarketplacePosts = window.marketLoadProducts;   // other files call this name
 
