@@ -292,24 +292,25 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-dele
 var generalFeedReceived = false;
 
 /* ---- Feed reads: one-time get() + pagination + short cache (replaces the live listener) ---- */
-var AF_FEED_PAGE = 15, AF_FEED_TTL = 180000, afFeed = { posts: [], done: false, busy: false, again: false, at: 0 };
-function afFeedSave() { try { sessionStorage.setItem('afFeedV1', JSON.stringify({ at: afFeed.at, done: afFeed.done, posts: afFeed.posts }, function (k, v) { var o = this[k]; if (o && typeof o.toMillis === 'function' && typeof o.seconds === 'number') return { __ts: [o.seconds, o.nanoseconds] }; return v; })); } catch (e) { } }
-function afFeedRestore() { try { var raw = sessionStorage.getItem('afFeedV1'); if (!raw) return false; var c = JSON.parse(raw, function (k, v) { return (v && typeof v === 'object' && v.__ts) ? new firebase.firestore.Timestamp(v.__ts[0], v.__ts[1]) : v; }); if (!c || !c.posts || !c.posts.length || Date.now() - c.at > AF_FEED_TTL) return false; afFeed.posts = c.posts; afFeed.done = !!c.done; afFeed.at = c.at; return true; } catch (e) { return false; } }
-function afFeedButtons() { ['homeFeed', 'talentFeed', 'communityFeed'].forEach(function (id) { var el = document.getElementById(id); if (!el || !el.parentNode) return; var r = document.getElementById('afRefresh_' + id); if (!r) { r = document.createElement('button'); r.id = 'afRefresh_' + id; r.type = 'button'; r.className = 'secondary'; r.style.cssText = 'display:block;margin:0 auto 10px'; r.textContent = '↻ Refresh'; r.addEventListener('click', function () { afFeedLoad(true); }); el.parentNode.insertBefore(r, el); } var b = document.getElementById('afMore_' + id); if (afFeed.done || !afFeed.posts.length) { if (b) b.parentNode.removeChild(b); return; } if (!b) { b = document.createElement('button'); b.id = 'afMore_' + id; b.type = 'button'; b.className = 'secondary'; b.style.cssText = 'display:block;margin:12px auto'; b.textContent = 'Load more posts'; b.addEventListener('click', afFeedMore); el.parentNode.insertBefore(b, el.nextSibling); } b.disabled = afFeed.busy; }); }
+var AF_FEED_PAGE = 15, AF_FEED_FIRST = 30, AF_FEED_TTL = 180000, AF_FEED_KEEP = 86400000, afFeed = { posts: [], done: false, busy: false, again: false, at: 0 };
+function afFeedSave() { try { localStorage.setItem('afFeedV2', JSON.stringify({ at: afFeed.at, done: afFeed.done, posts: afFeed.posts }, function (k, v) { var o = this[k]; if (o && typeof o.toMillis === 'function' && typeof o.seconds === 'number') return { __ts: [o.seconds, o.nanoseconds] }; return v; })); } catch (e) { } }
+function afFeedRestore() { try { var raw = localStorage.getItem('afFeedV2'); if (!raw) return false; var c = JSON.parse(raw, function (k, v) { return (v && typeof v === 'object' && v.__ts) ? new firebase.firestore.Timestamp(v.__ts[0], v.__ts[1]) : v; }); if (!c || !c.posts || !c.posts.length || Date.now() - c.at > AF_FEED_KEEP) return false; afFeed.posts = c.posts; afFeed.done = !!c.done; afFeed.at = c.at; return true; } catch (e) { return false; } }
+function afFeedButtons() { var ids = ['homeFeed', 'communityFeed', 'talentFeed'], shown = false; ids.forEach(function (id) { var el = document.getElementById(id); if (!el || !el.parentNode) return; var b = document.getElementById('afMore_' + id); if (afFeed.done || !afFeed.posts.length) { if (b) b.parentNode.removeChild(b); return; } if (!b) { b = document.createElement('button'); b.id = 'afMore_' + id; b.type = 'button'; b.className = 'secondary'; b.style.cssText = 'display:block;margin:12px auto'; b.textContent = 'Load more posts'; b.addEventListener('click', afFeedMore); el.parentNode.insertBefore(b, el.nextSibling); } var vis = el.offsetParent !== null; b.style.display = (vis && !shown) ? 'block' : 'none'; if (vis) shown = true; b.disabled = afFeed.busy; }); }
 function afFeedPaint() { renderPosts(afFeed.posts); afFeedButtons(); scrollToSharedPost('posts'); }
 function afFeedFail(e) { console.error('Firestore feed error:', e); var msg = e && e.code === 'failed-precondition' ? 'Posts could not be loaded right now. Please try again shortly.' : firebaseErrorMessage(e); if (afFeed.posts.length) return; ['homeFeed', 'communityFeed', 'talentFeed'].forEach(function (id) { var el = document.getElementById(id); if (el) el.innerHTML = '<p>' + safeText(msg) + '</p><button class="secondary" onclick="retryGeneralFeed()">Retry loading posts</button>'; }); }
 function afFeedLoad(force) {
     if (!db) return Promise.resolve();
     if (afFeed.busy) { if (force) afFeed.again = true; return Promise.resolve(); }
     if (!force) {
-        if (afFeed.posts.length && Date.now() - afFeed.at < AF_FEED_TTL) { generalFeedReceived = true; afFeedPaint(); return Promise.resolve(); }
-        if (!afFeed.posts.length && afFeedRestore()) { generalFeedReceived = true; afFeedPaint(); return Promise.resolve(); }
+        if (!afFeed.posts.length) afFeedRestore();
+        if (afFeed.posts.length) { generalFeedReceived = true; afFeedPaint(); if (Date.now() - afFeed.at < AF_FEED_TTL) return Promise.resolve(); }
     }
     afFeed.busy = true;
-    return db.collection('posts').orderBy('createdAt', 'desc').limit(AF_FEED_PAGE).get().then(function (snap) {
+    return db.collection('posts').orderBy('createdAt', 'desc').limit(AF_FEED_FIRST).get().then(function (snap) {
+        if (snap.empty && afFeed.posts.length) { afFeed.busy = false; return; }
         generalFeedReceived = true;
         afFeed.posts = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
-        afFeed.done = snap.size < AF_FEED_PAGE; afFeed.at = Date.now(); afFeed.busy = false;
+        afFeed.done = snap.size < AF_FEED_FIRST; afFeed.at = Date.now(); afFeed.busy = false;
         afFeedSave(); afFeedPaint();
     }).catch(function (e) { afFeed.busy = false; afFeedFail(e); }).then(function () { if (afFeed.again) { afFeed.again = false; return afFeedLoad(true); } });
 }
@@ -332,7 +333,9 @@ function afFeedInstallHooks() {
 }
 if (db) {
     afFeedInstallHooks();
-    afFeedLoad(false);
+    var afFeedStart = function () { setTimeout(function () { afFeedLoad(false); }, 0); };
+    if (document.readyState === 'complete') afFeedStart(); else window.addEventListener('load', afFeedStart);
+    document.addEventListener('click', function () { setTimeout(afFeedButtons, 200); });
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - afFeed.at > AF_FEED_TTL) afFeedLoad(true); });
     setTimeout(function () { if (!generalFeedReceived) {
         ['homeFeed', 'communityFeed', 'talentFeed'].forEach(id => { var el = document.getElementById(id); if (el && el.textContent.toLowerCase().indexOf('loading') !== -1)
