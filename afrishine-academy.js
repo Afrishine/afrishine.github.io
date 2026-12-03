@@ -420,9 +420,9 @@ function openChat(cid, title) {
   var u = curUser(); if (!u) return;
   var o = overlay('asChat', '<div class="as-c"><div class="as-c-bar"><button type="button" class="as-back st" data-as="close-chat" aria-label="Back">←</button><b>' + plain(title) + '</b></div><div class="as-msgs" id="asMsgs"></div><form class="as-send" id="asSend"><input id="asMsg" maxlength="800" placeholder="Write a message…" autocomplete="off"><button type="submit" class="as-btn main">Send</button></form></div>');
   var ref = db.collection('academyChats').doc(cid);
-  chatUnsub = ref.collection('messages').orderBy('createdAt', 'asc').limit(200).onSnapshot(function (snap) {
+  chatUnsub = ref.collection('messages').orderBy('createdAt', 'desc').limit(50).onSnapshot(function (snap) {
     var box = $('asMsgs'); if (!box) return;
-    box.innerHTML = snap.docs.map(function (d) { var m = d.data(); return '<div class="as-m ' + (m.uid === u.uid ? 'me' : '') + '"><span>' + plain(m.text) + '</span></div>'; }).join('') || '<p class="as-note">Say hello 👋</p>';
+    box.innerHTML = snap.docs.slice().reverse().map(function (d) { var m = d.data(); return '<div class="as-m ' + (m.uid === u.uid ? 'me' : '') + '"><span>' + plain(m.text) + '</span></div>'; }).join('') || '<p class="as-note">Say hello 👋</p>';
     box.scrollTop = box.scrollHeight;
   }, function () { var box = $('asMsgs'); if (box) box.innerHTML = '<p class="as-note">Could not load messages.</p>'; });
   o.querySelector('#asSend').addEventListener('submit', function (e) {
