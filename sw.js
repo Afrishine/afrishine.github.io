@@ -1,6 +1,6 @@
 'use strict';
 
-var CACHE_NAME = 'afrishine-hub-v38';
+var CACHE_NAME = 'afrishine-hub-v39';
 var META_CACHE = 'afrishine-meta';   // tiny cache that remembers who is signed in (used to skip your own video alerts)
 var NOTIFY_ICON = '/icon-192.png';
 
