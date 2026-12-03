@@ -290,9 +290,50 @@ function deleteMyPost(id) {
 document.addEventListener('click', e => { const b = e.target.closest('[data-delete-post]'); if (b)
     deleteMyPost(b.getAttribute('data-delete-post')); });
 var generalFeedReceived = false;
+
+/* ---- Feed reads: one-time get() + pagination + short cache (replaces the live listener) ---- */
+var AF_FEED_PAGE = 15, AF_FEED_TTL = 180000, afFeed = { posts: [], done: false, busy: false, again: false, at: 0 };
+function afFeedSave() { try { sessionStorage.setItem('afFeedV1', JSON.stringify({ at: afFeed.at, done: afFeed.done, posts: afFeed.posts }, function (k, v) { var o = this[k]; if (o && typeof o.toMillis === 'function' && typeof o.seconds === 'number') return { __ts: [o.seconds, o.nanoseconds] }; return v; })); } catch (e) { } }
+function afFeedRestore() { try { var raw = sessionStorage.getItem('afFeedV1'); if (!raw) return false; var c = JSON.parse(raw, function (k, v) { return (v && typeof v === 'object' && v.__ts) ? new firebase.firestore.Timestamp(v.__ts[0], v.__ts[1]) : v; }); if (!c || !c.posts || !c.posts.length || Date.now() - c.at > AF_FEED_TTL) return false; afFeed.posts = c.posts; afFeed.done = !!c.done; afFeed.at = c.at; return true; } catch (e) { return false; } }
+function afFeedButtons() { ['homeFeed', 'talentFeed', 'communityFeed'].forEach(function (id) { var el = document.getElementById(id); if (!el || !el.parentNode) return; var r = document.getElementById('afRefresh_' + id); if (!r) { r = document.createElement('button'); r.id = 'afRefresh_' + id; r.type = 'button'; r.className = 'secondary'; r.style.cssText = 'display:block;margin:0 auto 10px'; r.textContent = '↻ Refresh'; r.addEventListener('click', function () { afFeedLoad(true); }); el.parentNode.insertBefore(r, el); } var b = document.getElementById('afMore_' + id); if (afFeed.done || !afFeed.posts.length) { if (b) b.parentNode.removeChild(b); return; } if (!b) { b = document.createElement('button'); b.id = 'afMore_' + id; b.type = 'button'; b.className = 'secondary'; b.style.cssText = 'display:block;margin:12px auto'; b.textContent = 'Load more posts'; b.addEventListener('click', afFeedMore); el.parentNode.insertBefore(b, el.nextSibling); } b.disabled = afFeed.busy; }); }
+function afFeedPaint() { renderPosts(afFeed.posts); afFeedButtons(); scrollToSharedPost('posts'); }
+function afFeedFail(e) { console.error('Firestore feed error:', e); var msg = e && e.code === 'failed-precondition' ? 'Posts could not be loaded right now. Please try again shortly.' : firebaseErrorMessage(e); if (afFeed.posts.length) return; ['homeFeed', 'communityFeed', 'talentFeed'].forEach(function (id) { var el = document.getElementById(id); if (el) el.innerHTML = '<p>' + safeText(msg) + '</p><button class="secondary" onclick="retryGeneralFeed()">Retry loading posts</button>'; }); }
+function afFeedLoad(force) {
+    if (!db) return Promise.resolve();
+    if (afFeed.busy) { if (force) afFeed.again = true; return Promise.resolve(); }
+    if (!force) {
+        if (afFeed.posts.length && Date.now() - afFeed.at < AF_FEED_TTL) { generalFeedReceived = true; afFeedPaint(); return Promise.resolve(); }
+        if (!afFeed.posts.length && afFeedRestore()) { generalFeedReceived = true; afFeedPaint(); return Promise.resolve(); }
+    }
+    afFeed.busy = true;
+    return db.collection('posts').orderBy('createdAt', 'desc').limit(AF_FEED_PAGE).get().then(function (snap) {
+        generalFeedReceived = true;
+        afFeed.posts = snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+        afFeed.done = snap.size < AF_FEED_PAGE; afFeed.at = Date.now(); afFeed.busy = false;
+        afFeedSave(); afFeedPaint();
+    }).catch(function (e) { afFeed.busy = false; afFeedFail(e); }).then(function () { if (afFeed.again) { afFeed.again = false; return afFeedLoad(true); } });
+}
+function afFeedMore() {
+    if (afFeed.busy || afFeed.done || !afFeed.posts.length) return;
+    var last = afFeed.posts[afFeed.posts.length - 1];
+    if (!last.createdAt) { afFeed.done = true; afFeedButtons(); return; }
+    afFeed.busy = true; afFeedButtons();
+    db.collection('posts').orderBy('createdAt', 'desc').startAfter(last.createdAt).limit(AF_FEED_PAGE).get().then(function (snap) {
+        var have = {}; afFeed.posts.forEach(function (p) { have[p.id] = 1; });
+        snap.docs.forEach(function (d) { if (!have[d.id]) afFeed.posts.push(Object.assign({ id: d.id }, d.data())); });
+        afFeed.done = snap.size < AF_FEED_PAGE; afFeed.busy = false; afFeedSave(); afFeedPaint();
+    }).catch(function (e) { afFeed.busy = false; console.error('Load more failed:', e); afFeedButtons(); notice(firebaseErrorMessage(e)); });
+}
+function afFeedInstallHooks() {
+    if (window.__afFeedHooks || !window.firebase || !firebase.firestore || !firebase.firestore.CollectionReference || !firebase.firestore.DocumentReference) return; window.__afFeedHooks = true;
+    var CR = firebase.firestore.CollectionReference.prototype, DR = firebase.firestore.DocumentReference.prototype, oAdd = CR.add;
+    CR.add = function () { var self = this, p = oAdd.apply(this, arguments); if (self.path === 'posts') p.then(function () { afFeedLoad(true); }, function () { }); return p; };
+    ['delete', 'update', 'set'].forEach(function (m) { var o = DR[m]; DR[m] = function () { var self = this, p = o.apply(this, arguments); if (self.parent && self.parent.path === 'posts') p.then(function () { afFeedLoad(true); }, function () { }); return p; }; });
+}
 if (db) {
-    db.collection('posts').orderBy('createdAt', 'desc').limit(50).onSnapshot(snap => { generalFeedReceived = true; const posts = snap.docs.map(d => (Object.assign({ id: d.id }, d.data()))); renderPosts(posts); scrollToSharedPost('posts'); }, e => { console.error('Firestore feed error:', e); const msg = e.code === 'failed-precondition' ? 'Posts could not be loaded right now. Please try again shortly.' : firebaseErrorMessage(e); ['homeFeed', 'communityFeed', 'talentFeed'].forEach(id => { const el = document.getElementById(id); if (el)
-        el.innerHTML = '<p>' + safeText(msg) + '</p><button class="secondary" onclick="retryGeneralFeed()">Retry loading posts</button>'; }); });
+    afFeedInstallHooks();
+    afFeedLoad(false);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - afFeed.at > AF_FEED_TTL) afFeedLoad(true); });
     setTimeout(function () { if (!generalFeedReceived) {
         ['homeFeed', 'communityFeed', 'talentFeed'].forEach(id => { var el = document.getElementById(id); if (el && el.textContent.toLowerCase().indexOf('loading') !== -1)
             el.innerHTML = '<p class="muted">Connection is taking longer than expected.</p><button class="secondary" onclick="retryGeneralFeed()">Retry loading posts</button>'; });
@@ -305,9 +346,8 @@ else {
 function retryGeneralFeed() {
     return __awaiter(this, void 0, void 0, function* () { var ids = ['homeFeed', 'communityFeed', 'talentFeed']; ids.forEach(function (id) { var el = document.getElementById(id); if (el)
         el.textContent = 'Loading posts…'; }); try {
-        var snap = yield db.collection('posts').orderBy('createdAt', 'desc').limit(50).get();
+        afFeed.busy = false; yield afFeedLoad(true);
         generalFeedReceived = true;
-        renderPosts(snap.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }));
     }
     catch (e) {
         console.error('Retry feed failed:', e);
