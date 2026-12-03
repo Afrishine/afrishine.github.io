@@ -189,9 +189,17 @@ document.addEventListener('click', e => { const report = e.target.closest('[data
     reportLovePost(report.getAttribute('data-report-love-post'), report.getAttribute('data-report-user')); const block = e.target.closest('[data-block-love-user]'); if (block)
     blockLoveUser(block.getAttribute('data-block-love-user')); });
 var loveFeedStarted = false;
-function startLoveFeed() {
-    if (loveFeedStarted || !db) return;
-    loveFeedStarted = true;
-    db.collection('love_posts').orderBy('createdAt', 'desc').limit(50).onSnapshot(snap => { renderLovePosts(snap.docs.map(d => (Object.assign({ id: d.id }, d.data())))); scrollToSharedPost('love_posts'); }, e => { console.error('Love feed error:', e); loveFeedStarted = false; const el = document.getElementById('loveFeed'); if (el)
+var loveLoadedAt = 0, loveBusy = false, loveHooked = false;
+function startLoveFeed(force) {
+    if (!db || loveBusy) return;
+    if (!force && loveFeedStarted && Date.now() - loveLoadedAt < 180000) return;
+    loveFeedStarted = true; loveBusy = true;
+    if (!loveHooked && window.firebase && firebase.firestore && firebase.firestore.CollectionReference) {
+        loveHooked = true; var CR = firebase.firestore.CollectionReference.prototype, oAdd = CR.add;
+        CR.add = function () { var self = this, p = oAdd.apply(this, arguments); if (self.path === 'love_posts') p.then(function () { startLoveFeed(true); }, function () { }); return p; };
+        var DR = firebase.firestore.DocumentReference.prototype, oDel = DR.delete;
+        DR.delete = function () { var self = this, p = oDel.apply(this, arguments); if (self.parent && self.parent.path === 'love_posts') p.then(function () { startLoveFeed(true); }, function () { }); return p; };
+    }
+    db.collection('love_posts').orderBy('createdAt', 'desc').limit(30).get().then(function (snap) { loveBusy = false; loveLoadedAt = Date.now(); renderLovePosts(snap.docs.map(d => (Object.assign({ id: d.id }, d.data())))); scrollToSharedPost('love_posts'); }).catch(function (e) { console.error('Love feed error:', e); loveBusy = false; loveFeedStarted = false; const el = document.getElementById('loveFeed'); if (el)
         el.textContent = firebaseErrorMessage(e); });
 }
