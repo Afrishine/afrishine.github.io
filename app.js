@@ -319,6 +319,26 @@ function marketplaceGoogleLogin() {
 }
 function marketplacePublicName(value) { var n = String(value || '').trim(); return (!n || n.includes('@')) ? 'Afrishine Member' : n; }
 
+/* Share Target: when a member shares a link/text to Afrishine Hub from another app, open the post editor with it filled in. */
+(function () {
+    if (location.pathname.replace(/\/+$/, '') !== '/share-target') return;
+    var q = new URLSearchParams(location.search), title = (q.get('title') || '').trim(), text = (q.get('text') || '').trim(), url = (q.get('url') || '').trim();
+    try { history.replaceState(null, '', '/'); } catch (e) { }
+    var parts = [];
+    if (title && title !== text) parts.push(title);
+    if (text) parts.push(text);
+    if (url && text.indexOf(url) < 0) parts.push(url);
+    var shared = parts.join('\n').slice(0, 1500);
+    if (!shared) return;
+    var tries = 0;
+    (function open() {
+        var box = document.getElementById('postText');
+        if (typeof openCreator !== 'function' || !box) { if (tries++ < 40) setTimeout(open, 250); return; }
+        openCreator('post');
+        box.value = shared;
+        if (typeof notice === 'function') notice('Shared content is ready. Tap Preview Post, then Publish Post.');
+    })();
+})();
 /* Offline-ready shell: cache the site shell and reuse cached scripts on slow connections. */
 (function () {
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
