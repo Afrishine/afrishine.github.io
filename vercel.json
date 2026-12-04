@@ -1,6 +1,7 @@
 {
   "rewrites": [
     { "source": "/.well-known/assetlinks.json", "destination": "/well-known/assetlinks.json" },
+    { "source": "/share-target", "destination": "/" },
     { "source": "/terms", "destination": "/terms.html" },
     { "source": "/privacy", "destination": "/privacy.html" },
     { "source": "/marketplace", "destination": "/" },
