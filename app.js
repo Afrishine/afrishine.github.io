@@ -319,20 +319,34 @@ function marketplaceGoogleLogin() {
 }
 function marketplacePublicName(value) { var n = String(value || '').trim(); return (!n || n.includes('@')) ? 'Afrishine Member' : n; }
 
-/* Share Target: when a member shares a link/text to Afrishine Hub from another app, open the post editor with it filled in. */
+/* Share Target: when a member shares a link/text to Afrishine Hub from another app, a YouTube/TikTok link opens the
+   video-link editor (watchable inside the Hub); anything else opens the post editor with the text filled in. */
 (function () {
     if (location.pathname.replace(/\/+$/, '') !== '/share-target') return;
     var q = new URLSearchParams(location.search), title = (q.get('title') || '').trim(), text = (q.get('text') || '').trim(), url = (q.get('url') || '').trim();
     try { history.replaceState(null, '', '/'); } catch (e) { }
+    var urlRe = /https?:\/\/[^\s]+/i, found = url || ((text.match(urlRe) || [])[0] || '') || ((title.match(urlRe) || [])[0] || '');
+    var isVideo = /^https?:\/\/((www|m|music|vm|vt)\.)?(youtube\.com|youtu\.be|tiktok\.com)\//i.test(found);
+    var notes = [title, text].filter(Boolean).map(function (s) { return found ? s.split(found).join('').trim() : s; }).filter(Boolean);
+    if (notes.length === 2 && notes[0] === notes[1]) notes.pop();
     var parts = [];
     if (title && title !== text) parts.push(title);
     if (text) parts.push(text);
     if (url && text.indexOf(url) < 0) parts.push(url);
     var shared = parts.join('\n').slice(0, 1500);
-    if (!shared) return;
-    var tries = 0;
+    if (!shared && !found) return;
+    var tries = 0, started = Date.now();
     (function open() {
         var box = document.getElementById('postText');
+        var signedIn = typeof currentFirebaseUser !== 'undefined' && currentFirebaseUser;
+        if (isVideo) {
+            if (typeof window.afOpenLinkEditor !== 'function' || (!signedIn && Date.now() - started < 8000)) { if (tries++ < 60) setTimeout(open, 250); return; }
+            window.afOpenLinkEditor();
+            var input = document.getElementById('afLinkUrl'), cap = document.getElementById('afLinkCaption');
+            if (input) { input.value = found; input.dispatchEvent(new Event('input', { bubbles: true })); }
+            if (cap && notes.length) cap.value = notes.join(' ').slice(0, 500);
+            return;
+        }
         if (typeof openCreator !== 'function' || !box) { if (tries++ < 40) setTimeout(open, 250); return; }
         openCreator('post');
         box.value = shared;
