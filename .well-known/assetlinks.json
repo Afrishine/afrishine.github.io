@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.vercel.afrishine.twa",
+    "sha256_cert_fingerprints": ["A5:64:85:6F:9E:5F:C4:A4:57:62:61:99:B8:C4:9F:2E:F0:32:DF:41:3D:BD:D8:D1:69:2E:62:3D:15:27:1A:77"]
+  }
+}]
