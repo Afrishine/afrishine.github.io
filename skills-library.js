@@ -151,15 +151,15 @@ AF.on('lib-add', function () {
     AF.verified(u.uid).then(function (ok) {
       if (!ok) { AF.sheet('<h3>Verified members only</h3><p class="as-desc">Only members with a Verified badge can share books, guides and courses. Get your badge from Profile → Verified Badge, then come back.</p><div class="as-actions static"><button type="button" class="as-btn ghost" data-sk="close-sheet">Close</button></div>'); return; }
       addFile = null;
-      AF.sheet('<h3>Share a resource</h3><p class="as-note">PDF, photo or video (max 25 MB).</p>' +
-        '<input class="as-input" id="skLaTitle" maxlength="100" placeholder="Title">' +
-        '<textarea class="as-input" id="skLaDesc" rows="3" maxlength="600" placeholder="What will members learn?"></textarea>' +
-        '<select class="as-input" id="skLaSub">' + SUBJECTS.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('') + '</select>' +
-        '<input class="as-input" id="skLaTeacher" maxlength="60" placeholder="Teacher / author" value="' + esc(AF.myName()) + '">' +
-        '<textarea class="as-input" id="skLaLessons" rows="4" maxlength="3000" placeholder="Lessons, one per line (optional)"></textarea>' +
-        '<label class="as-file">📎 Choose file<input id="skLaFile" type="file" accept="application/pdf,image/*,video/*" hidden></label><p class="as-note" id="skLaName" style="margin:0"></p>' +
-        '<div class="as-actions static"><button type="button" class="as-btn ghost" data-sk="close-sheet">Cancel</button><button type="button" class="as-btn main" data-sk="lib-add-save">Publish</button></div>');
-      var inp = $('skLaFile'); if (inp) inp.addEventListener('change', function () { addFile = inp.files && inp.files[0] || null; $('skLaName').textContent = addFile ? addFile.name : ''; });
+      AF.screen('Share a resource', '<div class="sk-form"><p class="as-note">PDF, photo or video (max 25 MB).</p>' +
+        '<label class="sk-lab">Title<input class="as-input sk-ti" id="skLaTitle" type="text" maxlength="100" placeholder="Title" autocomplete="off" enterkeyhint="next"></label>' +
+        '<label class="sk-lab">What will members learn?<textarea class="as-input sk-ti" id="skLaDesc" rows="3" maxlength="600" placeholder="What will members learn?"></textarea></label>' +
+        '<label class="sk-lab">Subject<select class="as-input" id="skLaSub">' + SUBJECTS.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('') + '</select></label>' +
+        '<label class="sk-lab">Teacher / author<input class="as-input sk-ti" id="skLaTeacher" type="text" maxlength="60" placeholder="Teacher / author" autocomplete="off" value="' + esc(AF.myName()) + '"></label>' +
+        '<label class="sk-lab">Lessons (optional)<textarea class="as-input sk-ti" id="skLaLessons" rows="4" maxlength="3000" placeholder="Lessons, one per line (optional)"></textarea></label>' +
+        '<div class="as-file sk-pick">📎 Choose file<input id="skLaFile" class="sk-pick-in" type="file" accept=".pdf,application/pdf,image/*,video/*"></div><p class="as-note" id="skLaName" style="margin:0"></p>' +
+        '<div class="as-actions static"><button type="button" class="as-btn ghost" data-sk="close-screen">Cancel</button><button type="button" class="as-btn main" data-sk="lib-add-save">Publish</button></div></div>');
+var inp = $('skLaFile'); if (inp) inp.addEventListener('change', function () { addFile = inp.files && inp.files[0] || null; $('skLaName').textContent = addFile ? addFile.name : ''; });
     });
   });
 });
@@ -175,7 +175,7 @@ AF.on('lib-add-save', function (el) {
   AF.busy(el, true, 'Uploading…');
   AF.upload(addFile, 25).then(function (d) {
     return AF.db().collection('skillsLibrary').add({ uid: u.uid, ownerName: AF.myName().slice(0, 60), title: title.slice(0, 100), description: desc.slice(0, 600), subject: AF.val('skLaSub'), teacher: AF.val('skLaTeacher').slice(0, 60), lessons: lessons, fileUrl: d.url, fileType: kind, createdAt: AF.ts() });
-  }).then(function () { addFile = null; AF.closeSheet(); AF.say('Published. Thank you for sharing!'); return loadMembers(true); }).then(paintAll)
+  }).then(function () { addFile = null; AF.closeScreen(); AF.say('Published. Thank you for sharing!'); return loadMembers(true); }).then(paintAll)
     .catch(function (e) { AF.busy(el, false); AF.say(e && e.message && !e.code ? e.message : 'Could not publish. Check that your Verified badge is active.'); });
 });
 AF.on('lib-del', function (el) {
