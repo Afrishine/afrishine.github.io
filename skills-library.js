@@ -7,7 +7,7 @@ var AF = window.afSkills, AFA = window.afAcademy; if (!AF || !AFA) return;
 AF.libraryReady = true;
 var esc = AF.esc, $ = AF.$;
 var SUBJECTS = ['AI & Innovation', 'Trading', 'Business', 'Technology', 'Finance', 'Creative Skills', 'General'];
-var S = { q: '', sub: '', prog: {}, uid: '', mem: [], memAt: 0 };
+var S = { q: '', sub: '', prog: {}, uid: '', mem: [], memAt: 0, own: {} };
 
 function items() {
   var a = AFA.filesOf('elibrary').slice();
@@ -25,6 +25,31 @@ function pid(uid, itemId) { return uid + '_' + itemId; }
 function pctOf(f) { var p = S.prog[f.id]; return p ? Math.max(0, Math.min(100, Number(p.percent) || 0)) : 0; }
 function done(f) { var p = S.prog[f.id]; return !!(p && p.status === 'completed'); }
 function fileIcon(t) { return t === 'pdf' ? '📄' : t === 'video' ? '🎬' : '🖼️'; }
+
+
+/* ---------- paid / free access ---------- */
+var SKILLS_URL = 'https://afrishine-skills.vercel.app', COMMISSION = 0.05;
+function piFmt(n) { return 'π ' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 7 }); }
+function isPaid(f) { return !!(f && f.member && f.access === 'paid' && Number(f.price) > 0); }
+function postJson(url, data) {
+  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw new Error(d.error || 'Server error'); return d; }); });
+}
+function piIncomplete(payment) {
+  var tx = payment && payment.transaction && payment.transaction.txid;
+  if (payment && payment.identifier && tx) postJson('/api/pi-complete', { paymentId: payment.identifier, txid: tx }).catch(function () { });
+}
+function unlocked(f) { var me = AF.piUser(); return !isPaid(f) || !!(me && (me.uid === f.uid || S.own[f.id] === true)); }
+function checkOwn(f) {                       // does this member already own the paid book?
+  var me = AF.piUser(); if (!isPaid(f) || !me || me.uid === f.uid || S.own[f.id] !== undefined) return Promise.resolve();
+  return AF.db().collection('skillsLibraryAccess').doc(me.uid + '_' + f.id).get().then(function (d) { S.own[f.id] = d.exists; }, function () { S.own[f.id] = false; });
+}
+function privateFile(f) {                    // the file link of a paid book lives in a protected document
+  if (!isPaid(f)) return Promise.resolve(f);
+  return AF.db().collection('skillsLibrary').doc(f.id).collection('private').doc('file').get().then(function (d) {
+    var x = d.exists ? d.data() : null; if (!x || !x.fileUrl) throw new Error('locked');
+    return Object.assign({}, f, { fileUrl: x.fileUrl });
+  });
+}
 
 function loadProgress() {
   var u = AF.piUser();
@@ -66,24 +91,31 @@ function paintList() {
     var p = pctOf(f), has = !!S.prog[f.id];
     return '<button type="button" class="sk-row" data-sk="lib-open" data-id="' + esc(f.id) + '"><span class="sk-row-ico">' + (f.coverUrl ? '<img src="' + esc(f.coverUrl) + '" alt="" loading="lazy">' : fileIcon(f.fileType)) + '</span><span class="sk-row-main"><b>' + esc(f.title) + '</b><small>' + esc(subjectOf(f)) + (f.teacher ? ' · ' + esc(f.teacher) : '') + '</small>' +
       (has ? '<span class="sk-bar"><i style="width:' + p + '%"></i></span>' : '<small>' + esc(AF.snip(f.description, 80)) + '</small>') + '</span>' +
-      '<span class="sk-pill ' + (done(f) ? 'ok' : has ? 'go' : '') + '">' + (done(f) ? '✓ Done' : has ? p + '%' : 'Open') + '</span></button>';
+      '<span class="sk-pill ' + (done(f) ? 'ok' : has ? 'go' : '') + '">' + (done(f) ? '✓ Done' : has ? p + '%' : isPaid(f) ? '🔒 ' + piFmt(f.price) : f.member ? 'Free' : 'Open') + '</span></button>';
   }).join('');
 }
 AF.on('lib-chip', function (el) { S.sub = el.getAttribute('data-id') || ''; paintAll(); });
 
 /* ---------- course sheet ---------- */
 function find(id) { return items().filter(function (f) { return f.id === id; })[0]; }
-function openItem(id) {
+function openItem(id, again) {
   var f = find(id); if (!f) return;
-  var ls = lessonsOf(f), p = S.prog[f.id], doneIdx = (p && p.done) || [], pc = pctOf(f), has = !!p;
+  if (isPaid(f) && !again && S.own[f.id] === undefined && AF.piUser()) { checkOwn(f).then(function () { openItem(id, true); }); return; }
+  var ls = unlocked(f) ? lessonsOf(f) : [], p = S.prog[f.id], doneIdx = (p && p.done) || [], pc = pctOf(f), has = !!p;
   var h = '<h3>' + esc(f.title) + '</h3><div class="sk-meta"><span class="sk-tag">' + esc(subjectOf(f)) + '</span>' + (f.teacher ? '<span class="sk-tag">👤 ' + esc(f.teacher) + '</span>' : '') + (f.member && f.ownerName ? '<span class="sk-tag sk-who" data-sk="member" data-id="' + esc(f.uid) + '">✓ Shared by <b data-live-name="' + esc(f.uid) + '">' + esc(f.ownerName) + '</b></span>' : '') + '<span class="sk-tag">' + fileIcon(f.fileType) + ' ' + esc(f.fileType || 'file') + '</span></div>';
   if (f.coverUrl) h += '<img class="sk-cover" src="' + esc(f.coverUrl) + '" alt="">';
   h += '<p class="as-desc">' + esc(f.description || 'No description yet.') + '</p>';
   if (ls.length) h += '<div class="sk-lessons"><b>Lessons (' + ls.length + ')</b>' + ls.map(function (t, i) { var on = doneIdx.indexOf(i) >= 0; return '<button type="button" class="sk-lesson' + (on ? ' on' : '') + '" data-sk="lib-lesson" data-id="' + esc(f.id) + '" data-i="' + i + '"><span>' + (on ? '✓' : (i + 1)) + '</span>' + esc(t) + '</button>'; }).join('') + '</div>';
   if (has || ls.length) h += '<div class="sk-bar big"><i style="width:' + pc + '%"></i></div><p class="as-note" style="margin:0">' + (done(f) ? 'Completed 🎉' : pc + '% complete') + '</p>';
-  h += '<div class="as-actions static"><button type="button" class="as-btn main" data-sk="lib-start" data-id="' + esc(f.id) + '">' + (done(f) ? '▶ Open again' : has ? '▶ Continue' : '▶ Start') + '</button>' +
+  var lock = isPaid(f) && !unlocked(f);
+  if (f.member) h = h.replace('</span></div>', '</span><span class="sk-tag">' + (isPaid(f) ? '💰 ' + piFmt(f.price) : '🆓 Free') + '</span></div>');
+  if (lock) {
+    h += '<p class="as-note" style="margin:0">🔒 This is a paid resource. Pay once with Pi to read it and download it. Afrishine keeps a 5% commission; the author receives ' + piFmt(Math.round(Number(f.price) * (1 - COMMISSION) * 1e7) / 1e7) + '.</p>' +
+      '<div class="as-actions static"><button type="button" class="as-btn main" data-sk="lib-buy" data-id="' + esc(f.id) + '">🔓 Unlock · ' + piFmt(f.price) + '</button></div>';
+  } else h += '<div class="as-actions static"><button type="button" class="as-btn main" data-sk="lib-start" data-id="' + esc(f.id) + '">' + (done(f) ? '▶ Open again' : has ? '▶ Continue' : '▶ Start') + '</button>' +
     (done(f) ? '<button type="button" class="as-btn ghost" data-sk="lib-cert" data-id="' + esc(f.id) + '">🏅 Certificate</button>' : '<button type="button" class="as-btn ghost" data-sk="lib-complete" data-id="' + esc(f.id) + '">Mark completed</button>') + '</div>';
   var me = AF.piUser();
+  if (f.member) h += '<div class="as-actions static"><button type="button" class="as-btn ghost" data-sk="lib-share" data-id="' + esc(f.id) + '">🔗 Share this book</button></div>';
   if (f.member && (me && me.uid === f.uid)) h += '<div class="as-actions static"><button type="button" class="as-btn ghost" data-sk="lib-del" data-id="' + esc(f.id) + '">🗑 Delete this resource</button></div>';
   if (AF.isAdmin() && !f.member) h += '<div class="as-actions static"><button type="button" class="as-btn ghost" data-sk="lib-edit" data-id="' + esc(f.id) + '">✏️ Edit details (admin)</button></div>';
   h += '<div class="as-actions static"><button type="button" class="as-btn ghost" data-sk="close-sheet">Close</button></div>';
@@ -106,8 +138,10 @@ function save(f, patch) {
 }
 AF.on('lib-start', function (el) {
   var f = find(el.getAttribute('data-id')); if (!f) return;
+  if (!unlocked(f)) { AF.say('Unlock this resource first.'); return; }
   (S.prog[f.id] ? Promise.resolve(S.prog[f.id]) : save(f, { status: 'started' })).then(function (p) {
-    if (!p) return; AF.closeSheet(); AFA.open(f); paintAll();
+    if (!p) return;
+    privateFile(f).then(function (ff) { AF.closeSheet(); AFA.open(ff); paintAll(); }, function () { AF.say('This resource is locked. Unlock it first.'); });
   });
 });
 AF.on('lib-lesson', function (el) {
@@ -123,6 +157,38 @@ AF.on('lib-complete', function (el) {
   var all = ls.map(function (x, i) { return i; });
   save(f, { done: all, status: 'completed' }).then(function (p) { if (!p) return; openItem(f.id); paintAll(); AF.say('Well done! Your certificate is ready.'); });
 });
+
+AF.on('lib-buy', function (el) {
+  var f = find(el.getAttribute('data-id')); if (!f || !isPaid(f)) return;
+  if (!(typeof isPiBrowser === 'function' && isPiBrowser())) { if (window.afPiGate) window.afPiGate(); else AF.say('Open Afrishine Skills in Pi Browser to pay with Pi.'); return; }
+  AF.needPi().then(function (u) {
+    if (!u) return;
+    if (u.uid === f.uid) { AF.say('This is your own resource.'); return; }
+    AF.busy(el, true, 'Opening Pi…');
+    Promise.resolve(window.Pi.authenticate(['username', 'payments'], piIncomplete)).catch(function () { }).then(function () {
+      window.Pi.createPayment({ amount: Number(f.price), memo: ('Afrishine Skills: ' + f.title).slice(0, 120), metadata: { kind: 'library', itemId: f.id } }, {
+        onReadyForServerApproval: function (paymentId) { postJson('/api/pi-approve', { paymentId: paymentId }).catch(function (e) { AF.say(e.message); }); },
+        onReadyForServerCompletion: function (paymentId, txid) {
+          postJson('/api/pi-complete', { paymentId: paymentId, txid: txid }).then(function () { S.own[f.id] = true; AF.say('Payment complete ✅ You can now read and download it.'); openItem(f.id, true); paintAll(); }).catch(function (e) { AF.busy(el, false); AF.say(e.message); });
+        },
+        onCancel: function () { AF.busy(el, false); AF.say('Payment cancelled.'); },
+        onError: function () { AF.busy(el, false); AF.say('Payment failed. Please try again.'); }
+      });
+    });
+  });
+});
+AF.on('lib-share', function (el) {
+  var f = find(el.getAttribute('data-id')); if (!f) return;
+  var link = SKILLS_URL + '/api/share?kind=skillsLibrary&id=' + encodeURIComponent(f.id), t = f.title + (isPaid(f) ? ' — ' + piFmt(f.price) : ' — Free');
+  if (navigator.share) { navigator.share({ title: f.title, text: t + ' · on Afrishine Skills', url: link }).catch(function () { }); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(function () { AF.say('Link copied'); }, function () { prompt('Copy this link', link); });
+  else prompt('Copy this link', link);
+});
+/* Deep link from a shared book: /?book=ID */
+(function () {
+  var m = /[?&]book=([A-Za-z0-9_-]{6,64})/.exec(location.search); if (!m) return;
+  window.addEventListener('load', function () { if (typeof showPage === 'function') showPage('acLibrary'); setTimeout(function () { loadMembers(true).then(function () { openItem(m[1]); }); }, 600); });
+})();
 
 /* ---------- certificate ---------- */
 function certNo(f, p) { return 'AFS-' + String(f.id).replace(/[^A-Za-z0-9]/g, '').slice(0, 4).toUpperCase() + '-' + String(p.uid || S.uid || '').replace(/[^A-Za-z0-9]/g, '').slice(-5).toUpperCase(); }
@@ -158,10 +224,13 @@ AF.on('lib-add', function () {
         '<label class="sk-lab">Subject<select class="as-input" id="skLaSub">' + SUBJECTS.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('') + '</select></label>' +
         '<label class="sk-lab">Teacher / author<input class="as-input sk-ti" id="skLaTeacher" type="text" maxlength="60" placeholder="Teacher / author" autocomplete="off" value="' + esc(AF.myName()) + '"></label>' +
         '<label class="sk-lab">Lessons (optional)<textarea class="as-input sk-ti" id="skLaLessons" rows="4" maxlength="3000" placeholder="Lessons, one per line (optional)"></textarea></label>' +
+        '<label class="sk-lab">Access<select class="as-input" id="skLaAcc"><option value="free">🆓 Free — everyone can read it</option><option value="paid">💰 Paid — readers pay you in Pi</option></select></label>' +
+        '<label class="sk-lab" id="skLaPriceW" style="display:none">Price (Pi) — you receive 95%<input class="as-input sk-ti" id="skLaPrice" type="number" inputmode="decimal" step="0.001" min="0.01" max="100000" placeholder="e.g. 1.5"></label>' +
         '<div class="as-file sk-pick">📎 Choose file<input id="skLaFile" class="sk-pick-in" type="file" accept=".pdf,application/pdf,image/*,video/*"></div><p class="as-note" id="skLaName" style="margin:0"></p>' +
         '<div class="as-file sk-pick">🖼 Cover photo (optional)<input id="skLaCover" class="sk-pick-in" type="file" accept="image/*"></div><p class="as-note" id="skLaCoverName" style="margin:0"></p>' +
         '<div class="as-actions static"><button type="button" class="as-btn ghost" data-sk="close-screen">Cancel</button><button type="button" class="as-btn main" data-sk="lib-add-save">Publish</button></div></div>');
-coverFile = null; var cin = $('skLaCover'); if (cin) cin.addEventListener('change', function () { coverFile = cin.files && cin.files[0] || null; if (coverFile && coverFile.type.indexOf('image/') !== 0) { coverFile = null; AF.say('Cover must be a photo.'); } $('skLaCoverName').textContent = coverFile ? coverFile.name : ''; });
+var acc = $('skLaAcc'); if (acc) acc.addEventListener('change', function () { $('skLaPriceW').style.display = acc.value === 'paid' ? 'block' : 'none'; });
+      coverFile = null; var cin = $('skLaCover'); if (cin) cin.addEventListener('change', function () { coverFile = cin.files && cin.files[0] || null; if (coverFile && coverFile.type.indexOf('image/') !== 0) { coverFile = null; AF.say('Cover must be a photo.'); } $('skLaCoverName').textContent = coverFile ? coverFile.name : ''; });
       var inp = $('skLaFile'); if (inp) inp.addEventListener('change', function () { addFile = inp.files && inp.files[0] || null; $('skLaName').textContent = addFile ? addFile.name : ''; });
     });
   });
@@ -174,6 +243,8 @@ AF.on('lib-add-save', function (el) {
   if (!addFile) { AF.say('Choose a file first.'); return; }
   var t = addFile.type || '', kind = t.indexOf('video/') === 0 ? 'video' : t.indexOf('image/') === 0 ? 'image' : (t === 'application/pdf' || /\.pdf$/i.test(addFile.name)) ? 'pdf' : '';
   if (!kind) { AF.say('Only PDF, photo or video files are allowed.'); return; }
+  var paid = AF.val('skLaAcc') === 'paid', price = Math.round(Number(AF.val('skLaPrice')) * 1e7) / 1e7;
+  if (paid && !(price >= 0.01 && price <= 100000)) { AF.say('Write a price of at least 0.01 Pi.'); return; }
   var lessons = AF.val('skLaLessons').split('\n').map(function (x) { return x.trim().slice(0, 120); }).filter(Boolean).slice(0, 60);
   AF.busy(el, true, 'Uploading…');
   AF.upload(addFile, 25).then(function (d) {
@@ -182,7 +253,11 @@ AF.on('lib-add-save', function (el) {
   }).then(function (r) {
     var d = r[0], c = r[1], doc = { uid: u.uid, ownerName: AF.myName().slice(0, 60), title: title.slice(0, 100), description: desc.slice(0, 600), subject: AF.val('skLaSub'), teacher: AF.val('skLaTeacher').slice(0, 60), lessons: lessons, fileUrl: d.url, fileType: kind, createdAt: AF.ts() };
     if (c && c.url) doc.coverUrl = c.url;
-    return AF.db().collection('skillsLibrary').add(doc);
+    if (!paid) return AF.db().collection('skillsLibrary').add(doc);
+    var secret = doc.fileUrl; delete doc.fileUrl; doc.access = 'paid'; doc.price = price;       // the file link of a paid book is kept private
+    return AF.db().collection('skillsLibrary').add(doc).then(function (ref) {
+      return ref.collection('private').doc('file').set({ uid: u.uid, fileUrl: secret }).catch(function (e) { ref.delete().catch(function () { }); throw e; });
+    });
   }).then(function () { addFile = null; coverFile = null; AF.closeScreen(); AF.say('Published. Thank you for sharing!'); return loadMembers(true); }).then(paintAll)
     .catch(function (e) { AF.busy(el, false); AF.say(e && e.message && !e.code ? e.message : 'Could not publish. Check that your Verified badge is active.'); });
 });
