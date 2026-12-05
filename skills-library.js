@@ -64,7 +64,7 @@ function paintList() {
   if (!list.length) { host.innerHTML = AF.empty('🔎', 'No match', 'Try another word or category.'); return; }
   host.innerHTML = list.map(function (f) {
     var p = pctOf(f), has = !!S.prog[f.id];
-    return '<button type="button" class="sk-row" data-sk="lib-open" data-id="' + esc(f.id) + '"><span class="sk-row-ico">' + fileIcon(f.fileType) + '</span><span class="sk-row-main"><b>' + esc(f.title) + '</b><small>' + esc(subjectOf(f)) + (f.teacher ? ' · ' + esc(f.teacher) : '') + '</small>' +
+    return '<button type="button" class="sk-row" data-sk="lib-open" data-id="' + esc(f.id) + '"><span class="sk-row-ico">' + (f.coverUrl ? '<img src="' + esc(f.coverUrl) + '" alt="" loading="lazy">' : fileIcon(f.fileType)) + '</span><span class="sk-row-main"><b>' + esc(f.title) + '</b><small>' + esc(subjectOf(f)) + (f.teacher ? ' · ' + esc(f.teacher) : '') + '</small>' +
       (has ? '<span class="sk-bar"><i style="width:' + p + '%"></i></span>' : '<small>' + esc(AF.snip(f.description, 80)) + '</small>') + '</span>' +
       '<span class="sk-pill ' + (done(f) ? 'ok' : has ? 'go' : '') + '">' + (done(f) ? '✓ Done' : has ? p + '%' : 'Open') + '</span></button>';
   }).join('');
@@ -77,6 +77,7 @@ function openItem(id) {
   var f = find(id); if (!f) return;
   var ls = lessonsOf(f), p = S.prog[f.id], doneIdx = (p && p.done) || [], pc = pctOf(f), has = !!p;
   var h = '<h3>' + esc(f.title) + '</h3><div class="sk-meta"><span class="sk-tag">' + esc(subjectOf(f)) + '</span>' + (f.teacher ? '<span class="sk-tag">👤 ' + esc(f.teacher) + '</span>' : '') + (f.member && f.ownerName ? '<span class="sk-tag sk-who" data-sk="member" data-id="' + esc(f.uid) + '">✓ Shared by <b data-live-name="' + esc(f.uid) + '">' + esc(f.ownerName) + '</b></span>' : '') + '<span class="sk-tag">' + fileIcon(f.fileType) + ' ' + esc(f.fileType || 'file') + '</span></div>';
+  if (f.coverUrl) h += '<img class="sk-cover" src="' + esc(f.coverUrl) + '" alt="">';
   h += '<p class="as-desc">' + esc(f.description || 'No description yet.') + '</p>';
   if (ls.length) h += '<div class="sk-lessons"><b>Lessons (' + ls.length + ')</b>' + ls.map(function (t, i) { var on = doneIdx.indexOf(i) >= 0; return '<button type="button" class="sk-lesson' + (on ? ' on' : '') + '" data-sk="lib-lesson" data-id="' + esc(f.id) + '" data-i="' + i + '"><span>' + (on ? '✓' : (i + 1)) + '</span>' + esc(t) + '</button>'; }).join('') + '</div>';
   if (has || ls.length) h += '<div class="sk-bar big"><i style="width:' + pc + '%"></i></div><p class="as-note" style="margin:0">' + (done(f) ? 'Completed 🎉' : pc + '% complete') + '</p>';
@@ -144,7 +145,7 @@ AF.on('cert-share', function (el) {
 });
 
 /* ---------- Verified members: share a resource ---------- */
-var addFile = null;
+var addFile = null, coverFile = null;
 AF.on('lib-add', function () {
   AF.needPi().then(function (u) {
     if (!u) return;
@@ -158,8 +159,10 @@ AF.on('lib-add', function () {
         '<label class="sk-lab">Teacher / author<input class="as-input sk-ti" id="skLaTeacher" type="text" maxlength="60" placeholder="Teacher / author" autocomplete="off" value="' + esc(AF.myName()) + '"></label>' +
         '<label class="sk-lab">Lessons (optional)<textarea class="as-input sk-ti" id="skLaLessons" rows="4" maxlength="3000" placeholder="Lessons, one per line (optional)"></textarea></label>' +
         '<div class="as-file sk-pick">📎 Choose file<input id="skLaFile" class="sk-pick-in" type="file" accept=".pdf,application/pdf,image/*,video/*"></div><p class="as-note" id="skLaName" style="margin:0"></p>' +
+        '<div class="as-file sk-pick">🖼 Cover photo (optional)<input id="skLaCover" class="sk-pick-in" type="file" accept="image/*"></div><p class="as-note" id="skLaCoverName" style="margin:0"></p>' +
         '<div class="as-actions static"><button type="button" class="as-btn ghost" data-sk="close-screen">Cancel</button><button type="button" class="as-btn main" data-sk="lib-add-save">Publish</button></div></div>');
-var inp = $('skLaFile'); if (inp) inp.addEventListener('change', function () { addFile = inp.files && inp.files[0] || null; $('skLaName').textContent = addFile ? addFile.name : ''; });
+coverFile = null; var cin = $('skLaCover'); if (cin) cin.addEventListener('change', function () { coverFile = cin.files && cin.files[0] || null; if (coverFile && coverFile.type.indexOf('image/') !== 0) { coverFile = null; AF.say('Cover must be a photo.'); } $('skLaCoverName').textContent = coverFile ? coverFile.name : ''; });
+      var inp = $('skLaFile'); if (inp) inp.addEventListener('change', function () { addFile = inp.files && inp.files[0] || null; $('skLaName').textContent = addFile ? addFile.name : ''; });
     });
   });
 });
@@ -174,8 +177,13 @@ AF.on('lib-add-save', function (el) {
   var lessons = AF.val('skLaLessons').split('\n').map(function (x) { return x.trim().slice(0, 120); }).filter(Boolean).slice(0, 60);
   AF.busy(el, true, 'Uploading…');
   AF.upload(addFile, 25).then(function (d) {
-    return AF.db().collection('skillsLibrary').add({ uid: u.uid, ownerName: AF.myName().slice(0, 60), title: title.slice(0, 100), description: desc.slice(0, 600), subject: AF.val('skLaSub'), teacher: AF.val('skLaTeacher').slice(0, 60), lessons: lessons, fileUrl: d.url, fileType: kind, createdAt: AF.ts() });
-  }).then(function () { addFile = null; AF.closeScreen(); AF.say('Published. Thank you for sharing!'); return loadMembers(true); }).then(paintAll)
+    if (!coverFile) return [d, null];
+    return AF.upload(coverFile, 5).then(function (c) { return [d, c]; }, function () { return [d, null]; });
+  }).then(function (r) {
+    var d = r[0], c = r[1], doc = { uid: u.uid, ownerName: AF.myName().slice(0, 60), title: title.slice(0, 100), description: desc.slice(0, 600), subject: AF.val('skLaSub'), teacher: AF.val('skLaTeacher').slice(0, 60), lessons: lessons, fileUrl: d.url, fileType: kind, createdAt: AF.ts() };
+    if (c && c.url) doc.coverUrl = c.url;
+    return AF.db().collection('skillsLibrary').add(doc);
+  }).then(function () { addFile = null; coverFile = null; AF.closeScreen(); AF.say('Published. Thank you for sharing!'); return loadMembers(true); }).then(paintAll)
     .catch(function (e) { AF.busy(el, false); AF.say(e && e.message && !e.code ? e.message : 'Could not publish. Check that your Verified badge is active.'); });
 });
 AF.on('lib-del', function (el) {
