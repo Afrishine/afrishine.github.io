@@ -24,6 +24,18 @@ module.exports = async (req, res) => {
       await require('./_verify').grant(pay, paymentId, txid);
       return res.status(200).json({ ok: true });
     }
+    if (pay.metadata && pay.metadata.kind === 'library') {           // paid E-Library book: give access, record the order (5% commission)
+      const id = String(pay.metadata.itemId || '');
+      const item = /^[A-Za-z0-9_-]{6,64}$/.test(id) ? await getDoc('skillsLibrary/' + id) : null;
+      if (!item || item.access !== 'paid') return res.status(400).json({ error: 'This resource is not for sale' });
+      const amount = Number(pay.amount), commission = round7(amount * COMMISSION), buyer = 'pi_' + pay.user_uid;
+      await setDoc('skillsLibraryAccess/' + buyer + '_' + id, { buyerUid: buyer, itemId: id, paymentId, createdAt: new Date() }, true);
+      await setDoc('academyOrders/' + paymentId, {
+        productId: 'lib_' + id, title: String(item.title || ''), buyerUid: buyer, sellerUid: String(item.uid || ''),
+        amount, commission, sellerAmount: round7(amount - commission), txid, payoutStatus: 'pending', createdAt: new Date()
+      }, true);
+      return res.status(200).json({ ok: true });
+    }
     const productId = pay.metadata && pay.metadata.productId;
     const product = productId && /^[A-Za-z0-9_-]{6,64}$/.test(productId) ? await getDoc('academyProducts/' + productId) : null;
     if (product) {
