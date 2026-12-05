@@ -6,7 +6,7 @@
 var AF = window.afSkills; if (!AF) return;
 var esc = AF.esc, $ = AF.$;
 var SERVICES = [
-  { id: 'electrician', name: 'Electrician', icon: '⚡' }, { id: 'cctv', name: 'CCTV installer', icon: '📹' }, { id: 'plumber', name: 'Plumber', icon: '🚰' },
+  { id: 'developer', name: 'Website & Software Developer', icon: '🌐' }, { id: 'electrician', name: 'Electrician', icon: '⚡' }, { id: 'cctv', name: 'CCTV installer', icon: '📹' }, { id: 'plumber', name: 'Plumber', icon: '🚰' },
   { id: 'mechanic', name: 'Mechanic', icon: '🔧' }, { id: 'repair', name: 'Computer & phone repair', icon: '💻' }, { id: 'builder', name: 'Builder / mason', icon: '🧱' },
   { id: 'painter', name: 'Painter', icon: '🎨' }, { id: 'carpenter', name: 'Carpenter', icon: '🪚' }, { id: 'cleaner', name: 'Cleaner', icon: '🧹' }, { id: 'other', name: 'Other', icon: '➕' }
 ];
