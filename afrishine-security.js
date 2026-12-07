@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   var API = '/api/sec', MEDIA = 'https://afrishine-media.usherluckyelie.workers.dev';
-  var CATS = [['cctv', 'CCTV Cameras'], ['alarm', 'Alarm Systems (ARM)'], ['phone', 'Smartphones'], ['computer', 'Computers & Laptops'], ['tv', 'Screen TVs'], ['fingerprint', 'Fingerprint Attendance'], ['other', 'Other Security Devices']];
+  var CATS = [['cctv', 'CCTV Cameras'], ['alarm', 'Alarm Systems (ARM)'], ['phone', 'Smartphones'], ['computer', 'Computers & Laptops'], ['tv', 'Screen TVs'], ['fingerprint', 'Fingerprint Attendance'], ['hair', 'Hair Care & Growth Oils'], ['skin', 'Skin & Body Oils'], ['watch', 'Watches (Men & Women)'], ['jewelry', 'Rings & Jewelry'], ['gift', 'Gifts for Special Occasions'], ['other', 'Other Security Devices']];
   var DEF_TIERS = { cctv: [[80000, 1], [150000, 2], [350000, 5]], phone: [[80000, 1], [150000, 2], [350000, 5]], tv: [[120000, 1], [200000, 2]], computer: [[150000, 2], [300000, 5]] };
   var cfg = { pvValue: 10000, ref1: 10, ref2: 5, ref3: 2, matchPct: 7, dailyCap: 0, minWithdraw: 5000, tiers: DEF_TIERS, payTo: '', officeAddress: '' };
   var S = { view: 'home', sub: '', cat: 'all', cond: 'all', q: '', products: [], loaded: false, member: null, saved: [], ck: null, chatTab: 'mine', netRoot: '', net: null, ledger: null, orders: null, wds: null, led: { type: 'all', from: '', to: '' }, unsubChat: null, unsubMember: null, memberUid: '' };
@@ -267,7 +267,10 @@
     if (!map[rootUid]) return '<div class="sec-empty">No team to show yet.</div>';
     function slot(parent, leg) {
       var raw = leg === 'L' ? parent.leftUid : parent.rightUid;
-      if (raw && String(raw).indexOf('invite:') === 0) return '<div class="tn"><div class="tbox res"><i>⏳</i><b>Reserved</b></div></div>';
+      if (raw && String(raw).indexOf('invite:') === 0) {
+        if (mode === 'pick') return '<div class="tn"><div class="tbox res"><i>⏳</i><b>Reserved</b></div></div>';
+        return '<div class="tn"><button type="button" class="tbox res" data-a="resv" data-id="' + esc(String(raw).slice(7)) + '"><i>⏳</i><b>Reserved</b><small>Tap to view</small></button></div>';   // the sponsor can open it and see the code again
+      }
       if (raw) return '<div class="tn"><div class="tbox more"><i>•••</i></div></div>';
       if (mode === 'pick' || mode === 'add') return '<div class="tn"><button type="button" class="tbox add" data-a="slot" data-p="' + esc(parent.uid) + '" data-l="' + leg + '" data-n="' + esc(parent.username) + '"><i>+</i><b>' + (leg === 'L' ? 'Left' : 'Right') + '</b></button></div>';
       return '<div class="tn"><div class="tbox empty"><i>+</i><b>' + (leg === 'L' ? 'Left' : 'Right') + '</b></div></div>';
@@ -467,6 +470,26 @@
       case 'goOrders': closeSheet(); S.view = 'profile'; S.sub = 'orders'; S.orders = null; paintBody(); paintNav(); break;
       case 'ordersOnly': S.sub = 'orders'; paintBody(); break;
       case 'node': nodeSheet(id); break;
+      case 'resv':
+        sheet('<div class="sec-sh-h"><b>Reserved position</b><button type="button" data-a="close">✕</button></div><div class="sec-empty">Loading…</div>');
+        ask('inviteInfo', { code: id }).then(function (r) {
+          var used = r.status !== 'open', msg = 'Afrishine Security Solutions\nHello ' + r.name + ', your invite code is: ' + r.code + '\nSign in, open Security Solutions, choose a product, tap "I have an invite code" and pay for your first order.\nYour username: ' + r.username;
+          sheetBody('<div class="sec-sh-h"><b>' + esc(r.name) + '</b><button type="button" data-a="close">✕</button></div>' +
+            '<div class="sec-prof-top">' + avatar(r.name, '', 'lg') + '<div><b>@' + esc(r.username) + '</b><span>' + (used ? 'Registered ✔' : 'Waiting for the first order') + '</span></div></div>' +
+            (used ? '' : '<p class="sec-hint">Invite code for this new member:</p><div class="sec-code">' + esc(r.code) + '</div>') +
+            '<div class="sec-stats four"><div class="sec-st"><small>Phone</small><b>' + esc(r.phone || '-') + '</b></div><div class="sec-st"><small>Position</small><b>' + (r.leg === 'L' ? 'Left' : 'Right') + (r.parentUsername ? ' · @' + esc(r.parentUsername) : '') + '</b></div><div class="sec-st"><small>Created</small><b>' + esc(when(r.createdAt)) + '</b></div></div>' +
+            (used ? '' : '<button type="button" class="sec-btn gold" data-a="resvShare" data-m="' + esc(msg) + '">Send the code again</button><button type="button" class="sec-btn" data-a="resvCancel" data-id="' + esc(r.code) + '">Cancel this reservation</button>'));
+        }).catch(function (er) { closeSheet(); say(er.message); });
+        break;
+      case 'resvCancel':
+        if (!confirm('Cancel this reservation? The position and the username become free, and the code stops working. You can register this person again later.')) break;
+        b.disabled = true;
+        ask('inviteCancel', { code: id }).then(function () { closeSheet(); S.net = null; say('Reservation cancelled. The position is free again.'); paintBody(); }).catch(function (er) { say(er.message); b.disabled = false; });
+        break;
+      case 'resvShare':
+        var tx = b.getAttribute('data-m') || '';
+        if (navigator.share) navigator.share({ text: tx }).catch(function () { }); else if (navigator.clipboard) navigator.clipboard.writeText(tx).then(function () { say('Message copied. Send it to the new member.'); }); else prompt('Copy', tx);
+        break;
       case 'netRoot': closeSheet(); S.netRoot = id || ''; paintBody(); break;
       case 'chatTab': S.chatTab = v; paintBody(); break;
       case 'chatSend': sendChat(); break;
