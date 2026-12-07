@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   var API = '/api/sec', MEDIA = 'https://afrishine-media.usherluckyelie.workers.dev';
-  var CATS = [['cctv', 'CCTV Cameras'], ['alarm', 'Alarm Systems (ARM)'], ['phone', 'Smartphones'], ['computer', 'Computers & Laptops'], ['tv', 'Screen TVs'], ['fingerprint', 'Fingerprint Attendance'], ['hair', 'Hair Care & Growth Oils'], ['skin', 'Skin & Body Oils'], ['watch', 'Watches (Men & Women)'], ['jewelry', 'Rings & Jewelry'], ['gift', 'Gifts for Special Occasions'], ['other', 'Other Security Devices']];
+  var CATS = [['cctv', 'CCTV Cameras'], ['alarm', 'Alarm Systems (ARM)'], ['phone', 'Smartphones'], ['computer', 'Computers & Laptops'], ['tv', 'Screen TVs'], ['fingerprint', 'Fingerprint Attendance'], ['hair', 'Hair Care & Growth Oils'], ['skin', 'Skin & Body Oils'], ['watch', 'Watches (Men & Women)'], ['jewelry', 'Rings & Jewelry'], ['gift', 'Gifts for Special Occasions'], ['other', 'Other']];
   var DEF_TIERS = { cctv: [[80000, 1], [150000, 2], [350000, 5]], phone: [[80000, 1], [150000, 2], [350000, 5]], tv: [[120000, 1], [200000, 2]], computer: [[150000, 2], [300000, 5]] };
   var cfg = { pvValue: 10000, ref1: 10, ref2: 5, ref3: 2, matchPct: 7, dailyCap: 0, minWithdraw: 5000, tiers: DEF_TIERS, payTo: '', officeAddress: '' };
   var S = { view: 'home', sub: '', cat: 'all', cond: 'all', q: '', products: [], loaded: false, member: null, saved: [], ck: null, chatTab: 'mine', netRoot: '', net: null, ledger: null, orders: null, wds: null, led: { type: 'all', from: '', to: '' }, unsubChat: null, unsubMember: null, memberUid: '' };
