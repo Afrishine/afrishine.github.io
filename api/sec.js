@@ -146,6 +146,31 @@ async function invite(user, b) {
   return { ok: true, code };
 }
 
+// ---------- a sponsor looks at an invite he created (name, username, phone, code) ----------
+async function inviteInfo(user, b) {
+  const code = clean(b.code, 20).toUpperCase();
+  const inv = /^[A-Z0-9]{4,20}$/.test(code) ? await fb.getDoc('secInvites/' + code) : null;
+  if (!inv || (inv.sponsorUid !== user.uid && !(await isAdmin(user.uid)))) throw Fail('This invite was not found in your team.', 404);
+  const parent = inv.parentUid ? await fb.getDoc('secMembers/' + inv.parentUid) : null;
+  return { ok: true, code: inv.code || code, name: inv.name || '', phone: inv.phone || '', username: inv.username || '', leg: inv.leg || '', status: inv.status || 'open', createdAt: inv.createdAt || null, parentUsername: parent ? parent.username || '' : '' };
+}
+
+// ---------- the sponsor (or an admin) cancels a reservation that is still waiting: the position and the username become free ----------
+async function inviteCancel(user, b) {
+  const code = clean(b.code, 20).toUpperCase();
+  const inv = /^[A-Z0-9]{4,20}$/.test(code) ? await fb.getDoc('secInvites/' + code) : null;
+  if (!inv || (inv.sponsorUid !== user.uid && !(await isAdmin(user.uid)))) throw Fail('This invite was not found in your team.', 404);
+  if (inv.status !== 'open') throw Fail('This member already started registering, so it cannot be cancelled.');
+  const tag = 'invite:' + code, parent = await fb.getDoc('secMembers/' + inv.parentUid), un = await fb.getDoc('secUsernames/' + inv.username);
+  const writes = [W.create('secClaims/' + code, { uid: 'cancelled', createdAt: new Date() }), W.set('secInvites/' + code, { status: 'cancelled', cancelledBy: user.uid, cancelledAt: new Date() })];
+  if (un && un.uid === tag) writes.push(W.del('secUsernames/' + inv.username));
+  writes.push(W.del('secSlots/' + inv.parentUid + '_' + inv.leg));
+  if (parent && parent[legKey(inv.leg)] === tag) writes.push(W.set('secMembers/' + inv.parentUid, { [legKey(inv.leg)]: '' }));
+  try { await fb.commit(writes); }
+  catch (e) { if (e.status !== 409) throw e; throw Fail('This member just started registering, so it cannot be cancelled.'); }
+  return { ok: true };
+}
+
 // ---------- admin: confirm payment (this is where PV and commissions are created) ----------
 async function confirm(admin, b) {
   const cfg = await config(), orderId = clean(b.orderId, 30), o = await fb.getDoc('secOrders/' + orderId);
@@ -294,6 +319,8 @@ module.exports = async (req, res) => {
       case 'order': out = await createOrder(user, b); break;
       case 'proof': out = await addProof(user, b); break;
       case 'invite': out = await invite(user, b); break;
+      case 'inviteInfo': out = await inviteInfo(user, b); break;
+      case 'inviteCancel': out = await inviteCancel(user, b); break;
       case 'withdraw': out = await withdraw(user, b); break;
       case 'confirm': await needAdmin(user.uid); out = await confirm(user.uid, b); break;
       case 'pick': await needAdmin(user.uid); out = await pick(user.uid, b); break;
