@@ -74,9 +74,9 @@
     var el = $('secshop'); if (!el) return null;
     if (!el.getAttribute('data-ready')) {
       el.setAttribute('data-ready', '1');
-      el.innerHTML = '<div class="sec-top"><button type="button" class="sec-back" data-a="back" aria-label="Back">‹</button><div class="sec-title"><small>AFRISHINE</small><b id="secTitle">Security Solutions</b></div><button type="button" class="sec-dots" id="secDots" data-a="menu" aria-label="Menu" style="visibility:hidden">⋮</button></div>' +
+      el.innerHTML = '<div class="sec-top"><button type="button" class="sec-back" data-a="back" aria-label="Back">‹</button><div class="sec-title"><b id="secTitle">Afrishine Shop</b></div><button type="button" class="sec-dots" id="secDots" data-a="menu" aria-label="Menu" style="visibility:hidden">⋮</button></div>' +
         '<div id="secBody" class="sec-body"></div>' +
-        '<nav class="sec-nav" aria-label="Security Solutions"><button type="button" data-a="nav" data-v="home"><span>⌂</span><small>Home</small></button><button type="button" data-a="nav" data-v="chat"><span>✉</span><small>Chat</small></button><button type="button" data-a="nav" data-v="profile" id="secNavProfile"><span class="sec-nav-av">●</span><small>Profile</small></button></nav>';
+        '<nav class="sec-nav" aria-label="Afrishine Shop"><button type="button" data-a="nav" data-v="home"><span>⌂</span><small>Home</small></button><button type="button" data-a="nav" data-v="chat"><span>✉</span><small>Chat</small></button><button type="button" data-a="nav" data-v="profile" id="secNavProfile"><span class="sec-nav-av">●</span><small>Profile</small></button></nav>';
       el.addEventListener('click', onClick);
       el.addEventListener('input', onInput);
       el.addEventListener('change', onChange);
@@ -164,7 +164,7 @@
     return '<div class="sec-sum"><div><b>' + esc(p.title) + '</b><small>× ' + S.ck.qty + '</small></div><div class="r"><b>' + rwf(total) + '</b>' + (pv ? '<small>+' + pv + ' PV</small>' : '') + '</div></div>';
   }
   function payInfo(total) {
-    return '<div class="sec-pay"><b>How to pay</b><ol><li>Send <b>' + rwf(total) + '</b> by Mobile Money to <b>' + esc(cfg.payTo || 'the Afrishine MoMo number (ask the admin)') + '</b>.</li><li>Take a screenshot of the payment and upload it on your order.</li><li>When the admin confirms, your PV and commissions are counted.</li><li>Collect your product at ' + esc(cfg.officeAddress || 'the Afrishine office') + '. Your order stays <i>Pending</i> until you pick it up.</li></ol></div>';
+    return '<div class="sec-pay"><b>How to pay</b><ol><li>Send <b>' + rwf(total) + '</b> by Mobile Money to <b>' + esc(cfg.payTo || 'the Afrishine MoMo number (ask the admin)') + '</b>.</li><li>Take a screenshot of the payment and upload it on your order.</li><li>When the admin confirms, your PV and commissions are counted.</li><li>Collect your product at ' + esc(cfg.officeAddress || 'the Afrishine Shop') + '. Your order stays <i>Pending</i> until you pick it up.</li></ol></div>';
   }
   function ckPaint() {
     var c = S.ck; if (!c) return; var h = '<div class="sec-sh-h"><b>' + (c.step === 'done' ? 'Order placed' : 'Checkout') + '</b><button type="button" data-a="close">✕</button></div>';
@@ -299,7 +299,7 @@
     var subs = { wallet: walletPaint, network: networkPaint, orders: ordersPaint, withdraw: withdrawPaint, invite: invitePaint, settings: settingsPaint, disclaimer: disclaimerPaint };
     if (S.sub && subs[S.sub]) { setTitle({ wallet: 'My Wallet', network: 'My Network', orders: 'My Orders', withdraw: 'Withdraw', invite: 'Register New Member', settings: 'Settings', disclaimer: 'Income Disclaimer' }[S.sub], false); subs[S.sub](el); return; }
     setTitle(m.name || 'Profile', true);
-    var carry = (m.leftBal || 0) + (m.rightBal || 0), link = location.origin + '/solution?ref=' + encodeURIComponent(m.username);
+    var carry = (m.leftBal || 0) + (m.rightBal || 0), link = location.origin + '/shop?ref=' + encodeURIComponent(m.username);
     el.innerHTML = '<div class="sec-prof"><div class="sec-prof-top">' + avatar(m.name, m.photo || (u && u.photoURL), 'lg') + '<div><b>' + esc(m.name) + '</b><span>@' + esc(m.username) + '</span><em class="sec-stat ' + (m.status === 'active' ? 'on' : '') + '">' + (m.status === 'active' ? '● Active member' : '● Pending — waiting for payment confirmation') + '</em></div></div>' +
       '<p class="sec-hint">Sponsor: @' + esc(m.sponsorUsername || '-') + '</p></div>' +
       '<h3 class="sec-h">Wallet</h3><div class="sec-stats"><div class="sec-st"><small>Total Earned</small><b>' + rwf(m.earnedTotal) + '</b></div><div class="sec-st"><small>Total Withdrawn</small><b>' + rwf(m.withdrawn) + '</b></div><div class="sec-st hi"><small>Available Balance</small><b>' + rwf(m.balance) + '</b></div></div>' +
@@ -398,7 +398,7 @@
       '<div class="sec-card0"><b>You sign in with Google</b><p>Your password is managed by your Google account, so there is nothing to change here.</p></div>';
   }
   function disclaimerPaint(el) {
-    el.innerHTML = '<div class="sec-card0"><b>Income disclaimer</b><p>Afrishine Security Solutions pays commissions only on real product purchases that were paid and confirmed. You do not earn anything simply by inviting people.</p><p>Earnings are <b>not guaranteed</b>. How much you earn depends on actual sales made by you and your team. Most members should expect to earn little or nothing, and you should never buy products you do not want or cannot afford because of the possibility of commission.</p><p>PV points, matching bonuses and commissions can be changed by Afrishine with notice, and are paid only after payment is confirmed by the admin. Withdrawals are paid by Mobile Money after review.</p><p>Buy the products because you value them. Never pay anyone for the right to recruit.</p></div>';
+    el.innerHTML = '<div class="sec-card0"><b>Income disclaimer</b><p>Afrishine Shop pays commissions only on real product purchases that were paid and confirmed. You do not earn anything simply by inviting people.</p><p>Earnings are <b>not guaranteed</b>. How much you earn depends on actual sales made by you and your team. Most members should expect to earn little or nothing, and you should never buy products you do not want or cannot afford because of the possibility of commission.</p><p>PV points, matching bonuses and commissions can be changed by Afrishine with notice, and are paid only after payment is confirmed by the admin. Withdrawals are paid by Mobile Money after review.</p><p>Buy the products because you value them. Never pay anyone for the right to recruit.</p></div>';
   }
 
   /* ---------- TEAM CHAT ---------- */
@@ -473,7 +473,7 @@
       case 'resv':
         sheet('<div class="sec-sh-h"><b>Reserved position</b><button type="button" data-a="close">✕</button></div><div class="sec-empty">Loading…</div>');
         ask('inviteInfo', { code: id }).then(function (r) {
-          var used = r.status !== 'open', msg = 'Afrishine Security Solutions\nHello ' + r.name + ', your invite code is: ' + r.code + '\nSign in, open Security Solutions, choose a product, tap "I have an invite code" and pay for your first order.\nYour username: ' + r.username;
+          var used = r.status !== 'open', msg = 'Afrishine Shop\nHello ' + r.name + ', your invite code is: ' + r.code + '\nSign in, open Afrishine Shop, choose a product, tap "I have an invite code" and pay for your first order.\nYour username: ' + r.username;
           sheetBody('<div class="sec-sh-h"><b>' + esc(r.name) + '</b><button type="button" data-a="close">✕</button></div>' +
             '<div class="sec-prof-top">' + avatar(r.name, '', 'lg') + '<div><b>@' + esc(r.username) + '</b><span>' + (used ? 'Registered ✔' : 'Waiting for the first order') + '</span></div></div>' +
             (used ? '' : '<p class="sec-hint">Invite code for this new member:</p><div class="sec-code">' + esc(r.code) + '</div>') +
@@ -498,11 +498,11 @@
       case 'ivGo':
         if (!S.inv || !S.inv.parentUid) return say('Choose a position in the tree first.');
         b.disabled = true; ask('invite', { name: $('ivName').value, phone: $('ivPhone').value, username: $('ivUser').value.toLowerCase(), parentUid: S.inv.parentUid, leg: S.inv.leg }).then(function (r) {
-          S.net = null; S.inv = null; $('ivOut').innerHTML = '<div class="sec-ok">✔ Invite created. Give this code to the new member:<div class="sec-code">' + esc(r.code) + '</div><small>They sign in, open Security Solutions, choose a product, tap “I have an invite code”, and pay for their first order.</small></div>'; b.style.display = 'none';
+          S.net = null; S.inv = null; $('ivOut').innerHTML = '<div class="sec-ok">✔ Invite created. Give this code to the new member:<div class="sec-code">' + esc(r.code) + '</div><small>They sign in, open Afrishine Shop, choose a product, tap “I have an invite code”, and pay for their first order.</small></div>'; b.style.display = 'none';
         }).catch(function (er) { say(er.message); b.disabled = false; }); break;
       case 'shareLink':
-        var link = location.origin + '/solution?ref=' + encodeURIComponent(S.member.username), txt = 'Join me on Afrishine Security Solutions: ' + link;
-        if (navigator.share) navigator.share({ title: 'Afrishine Security Solutions', text: txt, url: link }).catch(function () { }); else if (navigator.clipboard) navigator.clipboard.writeText(link).then(function () { say('Link copied.'); }); break;
+        var link = location.origin + '/shop?ref=' + encodeURIComponent(S.member.username), txt = 'Join me on Afrishine Shop: ' + link;
+        if (navigator.share) navigator.share({ title: 'Afrishine Shop', text: txt, url: link }).catch(function () { }); else if (navigator.clipboard) navigator.clipboard.writeText(link).then(function () { say('Link copied.'); }); break;
       case 'pwGo':
         var o = $('pwOld').value, n1 = $('pwNew').value, n2 = $('pwNew2').value;
         if (n1.length < 6) return say('The new password must have at least 6 characters.'); if (n1 !== n2) return say('The two new passwords are not the same.');
@@ -512,7 +512,7 @@
     }
   }
   function shareProduct(id) {
-    var p = findP(id); if (!p) return; var link = location.origin + '/solution?p=' + encodeURIComponent(id) + (S.member ? '&ref=' + encodeURIComponent(S.member.username) : '');
+    var p = findP(id); if (!p) return; var link = location.origin + '/share/shop/' + encodeURIComponent(id) + (S.member ? '?ref=' + encodeURIComponent(S.member.username) : '');   // preview shows the product photo
     var data = { title: p.title, text: p.title + ' — ' + rwf(p.price), url: link };
     if (navigator.share) navigator.share(data).catch(function () { }); else if (navigator.clipboard) navigator.clipboard.writeText(link).then(function () { say('Link copied.'); });
   }
@@ -522,7 +522,7 @@
     var seen = false; try { seen = sessionStorage.getItem('af_sec_welcome') === '1'; } catch (e) { }
     if (seen) return;
     try { sessionStorage.setItem('af_sec_welcome', '1'); } catch (e) { }
-    sheet('<div class="sec-welcome"><div class="sec-big">🛡️</div><h2>Welcome to<br>Afrishine Security Solutions</h2><p>Quality security and electronics, paid by Mobile Money and collected at our office.</p><button type="button" class="sec-btn gold" data-a="close">Start shopping</button></div>');
+    sheet('<div class="sec-welcome"><div class="sec-big">🛡️</div><h2>Welcome to<br>Afrishine Shop</h2><p>Quality Security And Electronic, Paid By Mobile Money and collect at our Afrishine Shop</p><button type="button" class="sec-btn gold" data-a="close">Start shopping</button></div>');
   }
   window.afSecOpen = function () {
     ensurePage(); loadCfg().then(function () { if (active()) paintBody(); });
@@ -536,7 +536,7 @@
     window.showPage = function (id) {
       prev.apply(this, arguments);
       document.body.classList.toggle('sec-on', id === 'secshop');
-      if (id === 'secshop' && window.history && history.replaceState) { try { history.replaceState(null, '', '/solution' + (location.search || '')); } catch (e) { } }
+      if (id === 'secshop' && window.history && history.replaceState) { try { history.replaceState(null, '', '/shop' + (location.search || '')); } catch (e) { } }
       if (id !== 'secshop') { closeSheet(); if (S.unsubChat) { try { S.unsubChat(); } catch (e) { } S.unsubChat = null; } }
     };
     window.showPage.__sec = true;
@@ -546,7 +546,7 @@
     try {
       var q = new URLSearchParams(location.search), r = q.get('ref');
       if (r) { try { localStorage.setItem('af_sec_ref', r.toLowerCase().slice(0, 20)); } catch (e) { } }
-      if (q.get('sec') === '1' || /^\/solution\/?$/.test(location.pathname)) { setTimeout(function () { window.afSecOpen(); var p = q.get('p'); if (p) loadProducts().then(function () { openProduct(p); }); }, 700); }
+      if (q.get('sec') === '1' || /^\/(solution|shop)\/?$/.test(location.pathname)) { setTimeout(function () { window.afSecOpen(); var p = q.get('p'); if (p) loadProducts().then(function () { openProduct(p); }); }, 700); }
     } catch (e) { }
     var tries = 0, t = setInterval(function () {
       tries++;
