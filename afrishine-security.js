@@ -90,6 +90,7 @@
     b.innerHTML = '<span class="sec-nav-av">' + (m ? avatar(m.name, m.photo || (u && u.photoURL) || '', 'sm') : '●') + '</span><small>' + esc(String(m ? (m.name || 'Joined').split(' ')[0] : 'Profile').slice(0, 12)) + '</small>';
     Array.prototype.forEach.call(document.querySelectorAll('#secshop .sec-nav button'), function (x) { x.classList.toggle('on', x.getAttribute('data-v') === S.view); });
   }
+  function ownName(m, u) { var n = String((m && m.name) || ''); return /^afrishine\s+(security solutions|shop)$/i.test(n.trim()) ? ((u && u.displayName) || n) : n; }   // shop name -> the owner's own name
   function setTitle(t, dots) { var e = $('secTitle'); if (e) e.textContent = t; var d = $('secDots'); if (d) d.style.visibility = dots ? 'visible' : 'hidden'; }
   function go(view, sub) {
     if (S.unsubChat && view !== 'chat') { try { S.unsubChat(); } catch (e) { } S.unsubChat = null; }
@@ -298,9 +299,9 @@
     if (!m) { setTitle('Profile', false); el.innerHTML = '<div class="sec-card0 center"><div class="sec-big">🛡️</div><b>You have not joined yet</b><p>Place your first order and enter the username of the member who introduced you. You will then get your own username, wallet and team.</p><button type="button" class="sec-btn gold" data-a="nav" data-v="home">Browse products</button><button type="button" class="sec-btn" data-a="ordersOnly">My orders</button></div>'; if (S.sub === 'orders') ordersPaint(el); return; }
     var subs = { wallet: walletPaint, network: networkPaint, orders: ordersPaint, withdraw: withdrawPaint, invite: invitePaint, settings: settingsPaint, disclaimer: disclaimerPaint };
     if (S.sub && subs[S.sub]) { setTitle({ wallet: 'My Wallet', network: 'My Network', orders: 'My Orders', withdraw: 'Withdraw', invite: 'Register New Member', settings: 'Settings', disclaimer: 'Income Disclaimer' }[S.sub], false); subs[S.sub](el); return; }
-    setTitle(m.name || 'Profile', true);
+    setTitle('Afrishine Shop', true);
     var carry = (m.leftBal || 0) + (m.rightBal || 0), link = location.origin + '/shop?ref=' + encodeURIComponent(m.username);
-    el.innerHTML = '<div class="sec-prof"><div class="sec-prof-top">' + avatar(m.name, m.photo || (u && u.photoURL), 'lg') + '<div><b>' + esc(m.name) + '</b><span>@' + esc(m.username) + '</span><em class="sec-stat ' + (m.status === 'active' ? 'on' : '') + '">' + (m.status === 'active' ? '● Active member' : '● Pending — waiting for payment confirmation') + '</em></div></div>' +
+    el.innerHTML = '<div class="sec-prof"><div class="sec-prof-top">' + avatar(ownName(m, u), m.photo || (u && u.photoURL), 'lg') + '<div><b>' + esc(ownName(m, u)) + '</b><span>@' + esc(m.username) + '</span><em class="sec-stat ' + (m.status === 'active' ? 'on' : '') + '">' + (m.status === 'active' ? '● Active member' : '● Pending — waiting for payment confirmation') + '</em></div></div>' +
       '<p class="sec-hint">Sponsor: @' + esc(m.sponsorUsername || '-') + '</p></div>' +
       '<h3 class="sec-h">Wallet</h3><div class="sec-stats"><div class="sec-st"><small>Total Earned</small><b>' + rwf(m.earnedTotal) + '</b></div><div class="sec-st"><small>Total Withdrawn</small><b>' + rwf(m.withdrawn) + '</b></div><div class="sec-st hi"><small>Available Balance</small><b>' + rwf(m.balance) + '</b></div></div>' +
       '<button type="button" class="sec-btn gold" data-a="sub" data-v="withdraw">Withdraw</button>' +
