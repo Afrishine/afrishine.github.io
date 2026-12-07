@@ -19,7 +19,7 @@ const SKILLS = 'https://afrishine-skills.vercel.app';
 const DEFAULT_IMAGE = SITE + '/og-hub-2026.jpg';
 const DEFAULT_TITLE = 'Afrishine Hub';
 const DEFAULT_DESC = 'Your Hub, Your Solutions. Discover talent, connect, learn, shop and explore opportunities.';
-const COLLECTIONS = { posts: 'posts', marketplacePosts: 'marketplacePosts', market: 'marketplacePosts', love_posts: 'love_posts', academyProducts: 'academyProducts', skillsLibrary: 'skillsLibrary' };
+const COLLECTIONS = { posts: 'posts', marketplacePosts: 'marketplacePosts', market: 'marketplacePosts', love_posts: 'love_posts', academyProducts: 'academyProducts', skillsLibrary: 'skillsLibrary', shop: 'secProducts', secProducts: 'secProducts' };
 
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clip = (v, n) => { const t = String(v || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
@@ -55,6 +55,11 @@ async function loadDoc(collection, id) {
 }
 
 function describe(kind, p) {
+  if (kind === 'secProducts') {
+    const img = httpsUrl(Array.isArray(p.images) ? p.images[0] : '') || DEFAULT_IMAGE;
+    const price = Number(p.price) > 0 ? ' — ' + new Intl.NumberFormat('en-US').format(Number(p.price)) + ' RWF' : '';
+    return { title: clip((p.title || 'Product') + price, 90), description: clip(['Afrishine Shop', p.condition, p.description].filter(Boolean).join(' · '), 190), image: img, type: 'website' };
+  }
   if (kind === 'skillsLibrary') {
     const paid = p.access === 'paid' && Number(p.price) > 0;
     return { title: clip((p.title || 'Book') + (paid ? ' — π ' + p.price : ' — Free'), 90), description: clip(['Afrishine Skills E-Library', p.teacher ? 'by ' + p.teacher : '', p.description].filter(Boolean).join(' · '), 190), image: workerUrl(p.coverUrl) || DEFAULT_IMAGE, type: 'article' };
@@ -148,8 +153,10 @@ module.exports = async (req, res) => {
     if (data) meta = describe(collection, data);
   }
   const generic = { title: DEFAULT_TITLE, description: DEFAULT_DESC, image: DEFAULT_IMAGE, type: 'website' };
-  const shareUrl = valid ? `${SITE}/share/${kind}/${id}` : SITE + '/';
+  const ref = /^[A-Za-z0-9_]{3,20}$/.test(String((req.query && req.query.ref) || '')) ? String(req.query.ref).toLowerCase() : '';
+  const shareUrl = valid ? `${SITE}/share/${kind}/${id}${collection === 'secProducts' && ref ? '?ref=' + ref : ''}` : SITE + '/';
   const appUrl = !valid ? '/'
+    : collection === 'secProducts' ? `/shop?p=${encodeURIComponent(id)}${ref ? '&ref=' + ref : ''}`
     : collection === 'skillsLibrary' ? `${SKILLS}/?book=${encodeURIComponent(id)}`
     : collection === 'academyProducts' ? `${SKILLS}/?store=${encodeURIComponent(id)}`
     : collection === 'marketplacePosts' ? `/marketplace?product=${encodeURIComponent(id)}`   // opens the product inside the Marketplace
