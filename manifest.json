@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Afrishine Hub",
   "short_name": "Afrishine",
-  "description": "Africa's all-in-one platform for Talent, Marketplace and Shopping, Security Solutions, Digital Jobs and Learning.",
+  "description": "Africa's all-in-one platform for Talent, Marketplace and Shopping, Afrishine Shop (Security Solutions, CCTV, Phones, TVs, Computers & More), Digital Jobs and Learning.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/",
@@ -30,9 +30,9 @@
       "url": "/marketplace"
     },
     {
-      "name": "Security Solutions",
-      "short_name": "Security",
-      "url": "/solution"
+      "name": "Afrishine Shop",
+      "short_name": "Shop",
+      "url": "/shop"
     },
     {
       "name": "Academy",
