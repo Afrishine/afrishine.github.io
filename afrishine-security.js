@@ -118,7 +118,7 @@
     var empty = S.loaded ? '<div class="sec-empty">No products here yet.</div>' : '<div class="sec-empty">Loading products…</div>';
     return '<div class="sec-hero"><div><b>Afrishine Shop - Security Solutions, CCTV, Phones, TVs, Computers &amp; More</b></div></div>' +
       '<div class="sec-search"><span>⌕</span><input id="secSearch" type="search" placeholder="Search products…" value="' + esc(S.q) + '"></div>' +
-      '<div class="sec-chips">' + chips + '</div><div class="sec-chips small">' + cond + '</div>' +
+      '<div class="sec-chips">' + chips + '</div>' +
       '<div class="sec-note">ℹ️ Order here, pay by Mobile Money, upload the payment screenshot, then collect your product at the Afrishine Shop. Earn PV on every order.</div>' +
       '<div class="sec-count">' + list.length + ' product' + (list.length === 1 ? '' : 's') + '</div>' +
       '<div class="sec-grid">' + (cards || '') + '</div>' + (cards ? '' : empty);
