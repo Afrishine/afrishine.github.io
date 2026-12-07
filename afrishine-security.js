@@ -97,7 +97,7 @@
   }
   function paintBody() {
     var el = $('secBody'); if (!el) return;
-    if (S.view === 'home') { setTitle('Security Solutions', false); el.innerHTML = homeHtml(); }
+    if (S.view === 'home') { setTitle('Afrishine Shop', false); el.innerHTML = homeHtml(); }
     else if (S.view === 'chat') { setTitle('Team Chat', false); chatPaint(el); }
     else profilePaint(el);
   }
@@ -116,10 +116,10 @@
     });
     var cards = list.map(card).join('');
     var empty = S.loaded ? '<div class="sec-empty">No products here yet.</div>' : '<div class="sec-empty">Loading products…</div>';
-    return '<div class="sec-hero"><div><b>Afrishine Security Solutions</b><p>CCTV, alarms, phones, computers, TVs and fingerprint attendance. Pay by Mobile Money, collect at our office.</p></div></div>' +
+    return '<div class="sec-hero"><div><b>Afrishine Shop - Security Solutions, CCTV, Phones, TVs, Computers &amp; More</b></div></div>' +
       '<div class="sec-search"><span>⌕</span><input id="secSearch" type="search" placeholder="Search products…" value="' + esc(S.q) + '"></div>' +
       '<div class="sec-chips">' + chips + '</div><div class="sec-chips small">' + cond + '</div>' +
-      '<div class="sec-note">ℹ️ Order here, pay by Mobile Money, upload the payment screenshot, then collect your product at the Afrishine office. Earn PV on every order.</div>' +
+      '<div class="sec-note">ℹ️ Order here, pay by Mobile Money, upload the payment screenshot, then collect your product at the Afrishine Shop. Earn PV on every order.</div>' +
       '<div class="sec-count">' + list.length + ' product' + (list.length === 1 ? '' : 's') + '</div>' +
       '<div class="sec-grid">' + (cards || '') + '</div>' + (cards ? '' : empty);
   }
