@@ -23,6 +23,8 @@
   function me() { try { if (typeof currentFirebaseUser !== 'undefined' && currentFirebaseUser) return currentFirebaseUser; } catch (e) { } try { if (window.auth && window.auth.currentUser) return window.auth.currentUser; } catch (e) { } return null; }
   function fdb() { try { return typeof db !== 'undefined' ? db : (window.db || null); } catch (e) { return null; } }
   function uuid() { var a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', s = '', i, r; try { r = new Uint8Array(24); crypto.getRandomValues(r); for (i = 0; i < 24; i++) s += a.charAt(r[i] % 62); return s; } catch (e) { } for (i = 0; i < 24; i++) s += a.charAt(Math.floor(Math.random() * 62)); return s; }
+  var FEE_BPS = 10;                                   // 0.1% gift fee, taken from what the receiver gets
+  function netOf(a) { var u = Math.round(Number(a) * 100); return (u - Math.floor(u * FEE_BPS / 10000)) / 100; }
   function fmt(n) { var v = Number(n) || 0; return v.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1'); }
 
   /* ---------- API (same headers as the wallet) ---------- */
@@ -115,7 +117,7 @@
     var o = $('afgOv'); if (!o || !G) return;
     var sel = G.sel, html;
     if (G.done) {
-      html = '<div class="afg-done"><i>🎉</i><h4>Gift sent!</h4><p>' + esc(sel.n) + ' · ' + fmt(sel.a) + ' AST was sent to <b>' + esc(G.name) + '</b>.<br>They get a notification with your name.</p></div>' +
+      html = '<div class="afg-done"><i>🎉</i><h4>Gift sent!</h4><p>' + esc(sel.n) + ' · ' + fmt(sel.a) + ' AST was sent. <b>' + esc(G.name) + '</b> receives ' + fmt(netOf(sel.a)) + ' AST (0.1% fee).<br>They get a notification with your name.</p></div>' +
         '<button type="button" class="afg-go" data-afg="close">Done</button>' + (G.uid && typeof window.openMessageUser === 'function' ? '' : '');
     } else {
       var cells = GIFTS.map(function (g) {
@@ -128,7 +130,7 @@
         (sel ? '<div class="afg-confirm"><p>' + sel.i + ' <b>' + esc(sel.n) + '</b> = <b>' + fmt(sel.a) + ' AST</b></p>' +
           (enough ? '<button type="button" class="afg-go" data-afg="send"' + (G.busy ? ' disabled' : '') + '>' + (G.busy ? 'Sending…' : 'Confirm · Send ' + fmt(sel.a) + ' AST') + '</button>' :
             '<button type="button" class="afg-go" data-afg="topup">Not enough AST · Add AST</button>') +
-          '<small>The AST leave your wallet right away. A gift cannot be taken back.</small></div>' : '<p class="afg-sub" style="margin:12px 0 0;text-align:center">Choose a gift.</p>') +
+          '<small>' + esc(G.name) + ' receives ' + fmt(netOf(sel.a)) + ' AST (a 0.1% fee applies). This gift counts toward your rank. The AST leave your wallet right away and cannot be taken back.</small></div>' : '<p class="afg-sub" style="margin:12px 0 0;text-align:center">Choose a gift.</p>') +
         (G.err ? '<p class="afg-msg">' + esc(G.err) + '</p>' : '');
     }
     var sheet = o.querySelector('.afg-sheet'); sheet.innerHTML = html;
@@ -158,7 +160,7 @@
       if (typeof j.balance === 'number') balance = j.balance / 100;
       G.busy = false; G.done = true; ranksAt[me().uid] = 0; paint();
       try { if (window.AfrishineWallet && window.AfrishineWallet.refresh) window.AfrishineWallet.refresh(); } catch (e) { }
-      try { var mu = me(); if (typeof window.afCreateNotification === 'function' && G.uid) window.afCreateNotification(G.uid, 'gift', 'You received a gift', (mu && mu.displayName || 'A member') + ' sent you ' + sel.n + ' (' + fmt(sel.a) + ' AST).', 'profile'); } catch (e) { }
+      try { var mu = me(); if (typeof window.afCreateNotification === 'function' && G.uid) window.afCreateNotification(G.uid, 'gift', 'You received a gift', (mu && mu.displayName || 'A member') + ' sent you ' + sel.n + ' (' + fmt(netOf(sel.a)) + ' AST).', 'profile'); } catch (e) { }
     }).catch(function (e) { if (!G) return; G.busy = false; G.err = (e && e.message) || 'Could not send. Please try again.'; paint(); });
   }
   document.addEventListener('click', function (e) {
