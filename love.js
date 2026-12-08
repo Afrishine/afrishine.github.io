@@ -2,7 +2,7 @@
 
 /* LOVE CONNECTION: separate Firestore collection and feed */
 let currentLoveProfile = null;
-function refreshLoveAccess() {
+function refreshLoveAccessCore() {
     return __awaiter(this, void 0, void 0, function* () { const gate = document.getElementById('loveAgeGate'), setup = document.getElementById('loveProfileSetup'), content = document.getElementById('loveContent'); if (!gate || !setup || !content)
         return; if (!currentFirebaseUser || !db) {
         gate.style.display = 'block';
@@ -42,6 +42,92 @@ function refreshLoveAccess() {
             status.textContent = firebaseErrorMessage(e);
     } });
 }
+
+/* ---------- Love Connection entry: a Verified Badge, or a one-time payment of 1 AST ----------
+   The AST is taken from the member's Afrishine Wallet by the Afrishine Worker (/wallet/buy, service "love").
+   The wallet itself is not changed: this file only asks the Worker for the access status and for the payment. */
+var LOVE_WORKER = 'https://afrishine-media.usherluckyelie.workers.dev';
+function loveAppCheck() {
+    try { if (typeof firebase !== 'undefined' && typeof firebase.appCheck === 'function') return firebase.appCheck().getToken().then(function (t) { return { 'X-Firebase-AppCheck': t.token }; }).catch(function () { return {}; }); } catch (e) { }
+    return Promise.resolve({});
+}
+function loveApi(method, path, body) {
+    var u = currentFirebaseUser; if (!u) return Promise.reject({ message: 'Please sign in first.' });
+    return Promise.all([u.getIdToken(), loveAppCheck()]).then(function (r) {
+        var headers = Object.assign({ Authorization: 'Bearer ' + r[0] }, r[1]), opts = { method: method, headers: headers };
+        if (body !== undefined) { headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+        return fetch(LOVE_WORKER + path, opts);
+    }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (j) {
+            if (!res.ok || j.success === false) throw { message: j.message || j.error || 'Something went wrong. Please try again.', code: j.code || ('HTTP_' + res.status) };
+            return j;
+        });
+    }, function () { throw { message: 'No connection. Please check your internet and try again.', code: 'NETWORK' }; });
+}
+function loveOkKey() { return 'afLoveOk:' + (currentFirebaseUser ? currentFirebaseUser.uid : ''); }
+function loveCheckAccess() {
+    try { if (localStorage.getItem(loveOkKey()) === '1') return Promise.resolve({ access: true }); } catch (e) { }
+    return loveApi('GET', '/wallet/love-access').then(function (j) { if (j.access) { try { localStorage.setItem(loveOkKey(), '1'); } catch (e) { } } return j; });
+}
+function lovePaywallEl() {
+    var el = document.getElementById('lovePaywall'); if (el) return el;
+    var gate = document.getElementById('loveAgeGate'); if (!gate || !gate.parentNode) return null;
+    el = document.createElement('section'); el.className = 'panel'; el.id = 'lovePaywall'; gate.parentNode.insertBefore(el, gate); return el;
+}
+function hideLovePaywall() { var el = document.getElementById('lovePaywall'); if (el) el.style.display = 'none'; }
+function showLovePaywall(a, err) {
+    var gate = document.getElementById('loveAgeGate'), setup = document.getElementById('loveProfileSetup'), content = document.getElementById('loveContent'), el = lovePaywallEl(); if (!el) return;
+    if (gate) gate.style.display = 'none'; if (setup) setup.style.display = 'none'; if (content) content.style.display = 'none';
+    currentLoveProfile = null; el.style.display = 'block';
+    var box = 'style="border:1px solid rgba(255,185,31,.35);border-radius:16px;padding:14px;margin:12px 0"';
+    if (!a) { el.innerHTML = '<h2>💞 Love Connection</h2><p class="creator-hint">' + safeText(err || 'Checking your access…') + '</p>' + (err ? '<div class="actions"><button class="gold" data-love-pay="retry">Try again</button><button class="secondary" data-love-pay="back">Back</button></div>' : ''); return; }
+    var bal = (Number(a.balance) || 0) / (Number(a.scale) || 100), price = Number(a.price) || 1, enough = bal >= price;
+    el.innerHTML = '<h2>💞 Love Connection is for serious people</h2><p>To keep this place safe and real, please choose one:</p>' +
+        '<div ' + box + '><b>✅ Get a Verified Badge</b><p class="creator-hint">Verified members enter free and are trusted by everyone.</p><button class="gold" data-love-pay="verify">Get Verified Badge</button></div>' +
+        '<div ' + box + '><b>💳 Pay ' + price + ' AST <span class="creator-hint">(one time)</span></b><p class="creator-hint">Unlock Love Connection now. Your wallet: <b>' + bal.toFixed(2) + ' AST</b></p>' +
+        (enough ? '<button class="gold" data-love-pay="ast">Pay ' + price + ' AST</button>'
+            : '<p class="creator-hint">You need ' + price + ' AST first. Buy AST in your wallet (top-up or P2P), or receive it as a gift, then come back.</p><button class="gold" data-love-pay="buy">Buy AST</button>') + '</div>' +
+        (err ? '<p class="creator-hint" style="color:#ff8d8d">' + safeText(err) + '</p>' : '') +
+        '<div class="actions"><button class="secondary" data-love-pay="back">Back</button></div><p class="creator-hint">One payment, no monthly fees. The payment is not refundable.</p>';
+}
+function refreshLoveAccess() {
+    if (!currentFirebaseUser || !db) { hideLovePaywall(); return refreshLoveAccessCore(); }
+    showLovePaywall(null);
+    return loveCheckAccess().then(function (a) {
+        if (a.access) { hideLovePaywall(); return refreshLoveAccessCore(); }
+        showLovePaywall(a);
+    }, function (e) { showLovePaywall(null, (e && e.message) || 'Could not check your access.'); });
+}
+function loveGoWallet(act) {
+    if (typeof showPage === 'function') showPage('wallet');
+    var tries = 0, t = setInterval(function () {
+        var b = document.querySelector('[data-act="' + act + '"]') || (act === 'topuptop' ? document.querySelector('[data-act="topup:binance"]') : null);
+        if (b) { clearInterval(t); b.click(); } else if (++tries > 30) clearInterval(t);
+    }, 150);
+}
+var lovePaying = false;
+document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-love-pay]'); if (!b) return;
+    var act = b.getAttribute('data-love-pay');
+    if (act === 'back') { if (typeof showPage === 'function') showPage('home'); }
+    else if (act === 'retry') refreshLoveAccess();
+    else if (act === 'verify') loveGoWallet('svc:verification');
+    else if (act === 'buy') loveGoWallet('topuptop');
+    else if (act === 'ast') {
+        if (lovePaying) return;
+        if (!confirm('Pay 1 AST from your wallet to unlock Love Connection? This payment is one time and not refundable.')) return;
+        lovePaying = true; b.disabled = true;
+        var idem = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('love' + Date.now() + Math.random().toString(36).slice(2, 10));
+        loveApi('POST', '/wallet/buy', { service: 'love', idem: idem }).then(function () {
+            try { localStorage.setItem(loveOkKey(), '1'); } catch (e2) { }
+            lovePaying = false; notice('Payment received. Welcome to Love Connection 💞'); refreshLoveAccess();
+        }, function (er) {
+            lovePaying = false; b.disabled = false;
+            if (er && er.code === 'ALREADY_ACCESS') { try { localStorage.setItem(loveOkKey(), '1'); } catch (e2) { } refreshLoveAccess(); return; }
+            notice((er && er.message) || 'Payment failed. Please try again.'); refreshLoveAccess();
+        });
+    }
+});
 function saveLoveProfile() {
     return __awaiter(this, void 0, void 0, function* () { if (!currentFirebaseUser) {
         notice('Create an account or sign in first.');
