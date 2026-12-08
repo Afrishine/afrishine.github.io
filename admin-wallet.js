@@ -112,7 +112,9 @@
       '<div class="adm-stat"><i>👥</i><b>' + s.holders + '</b><small>Members Holding AST</small></div>' +
       '<div class="adm-stat"><i>📤</i><b>' + ast(s.distributed) + '</b><small>Total Distributed</small></div>' +
       '<div class="adm-stat"><i>🧾</i><b>' + s.allocations + '</b><small>Total Allocations</small></div>' +
-      '<div class="adm-stat"><i>⏳</i><b>' + o.topups.pending + '</b><small>Top-ups waiting</small></div></div>' +
+      '<div class="adm-stat"><i>⏳</i><b>' + o.topups.pending + '</b><small>Top-ups waiting</small></div>' +
+      '<div class="adm-stat"><i>💞</i><b>' + (o.love ? o.love.count : 0) + '</b><small>Paid for Love Connection</small></div>' +
+      '<div class="adm-stat"><i>💰</i><b>' + ast(o.love ? o.love.units : 0) + '</b><small>AST from Love Connection</small></div></div>' +
       (s.ok === false ? '<p class="adm-empty" style="color:#ff6b6b">⚠️ The ledger does not add up to 30,000,000 AST. Please check the Worker.</p>' : '');
   }
   function loadStats() {
@@ -126,7 +128,7 @@
   }
   function renderTreasury() {
     current = 'wtreasury'; tre.member = null; tre.idem = ''; tre.sig = ''; tre.before = 0; tre.sending = false;
-    var opts = [['', 'All types'], ['allocation', 'Admin allocations'], ['topup', 'Top-ups approved'], ['bonus', 'Rank bonuses'], ['service', 'Service payments'], ['refund', 'Refunds'], ['genesis', 'Initial supply'], ['fee', 'P2P fees']]
+    var opts = [['', 'All types'], ['allocation', 'Admin allocations'], ['topup', 'Top-ups approved'], ['bonus', 'Rank bonuses'], ['service', 'Service payments'], ['love', 'Love Connection'], ['refund', 'Refunds'], ['genesis', 'Initial supply'], ['fee', 'P2P fees']]
       .map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('');
     body().innerHTML =
       '<div id="awTStats"><p class="adm-empty">Loading…</p></div>' +
