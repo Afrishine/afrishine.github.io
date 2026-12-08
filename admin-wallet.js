@@ -22,6 +22,7 @@
     service_income: 'Service payment returned',
     treasury_refund: 'Refund',
     treasury_fee: 'P2P fee',
+    treasury_gift_fee: 'Gift fee (0.1%)',
     treasury_genesis: 'Initial supply'
   };
 
@@ -128,7 +129,7 @@
   }
   function renderTreasury() {
     current = 'wtreasury'; tre.member = null; tre.idem = ''; tre.sig = ''; tre.before = 0; tre.sending = false;
-    var opts = [['', 'All types'], ['allocation', 'Admin allocations'], ['topup', 'Top-ups approved'], ['bonus', 'Rank bonuses'], ['service', 'Service payments'], ['love', 'Love Connection'], ['refund', 'Refunds'], ['genesis', 'Initial supply'], ['fee', 'P2P fees']]
+    var opts = [['', 'All types'], ['allocation', 'Admin allocations'], ['topup', 'Top-ups approved'], ['bonus', 'Rank bonuses'], ['service', 'Service payments'], ['love', 'Love Connection'], ['refund', 'Refunds'], ['genesis', 'Initial supply'], ['fee', 'P2P fees'], ['giftfee', 'Gift fees']]
       .map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('');
     body().innerHTML =
       '<div id="awTStats"><p class="adm-empty">Loading…</p></div>' +
