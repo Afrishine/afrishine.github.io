@@ -10,7 +10,7 @@
   var API = '/api/sec', MEDIA = 'https://afrishine-media.usherluckyelie.workers.dev';
   var CATS = [['cctv', 'CCTV Cameras'], ['alarm', 'Alarm Systems (ARM)'], ['phone', 'Smartphones'], ['computer', 'Computers & Laptops'], ['tv', 'Screen TVs'], ['fingerprint', 'Fingerprint Attendance'], ['hair', 'Hair Care & Growth Oils'], ['skin', 'Skin & Body Oils'], ['watch', 'Watches (Men & Women)'], ['jewelry', 'Rings & Jewelry'], ['gift', 'Gifts for Special Occasions'], ['other', 'Other']];
   var DEF_TIERS = { cctv: [[80000, 1], [150000, 2], [350000, 5]], phone: [[80000, 1], [150000, 2], [350000, 5]], tv: [[120000, 1], [200000, 2]], computer: [[150000, 2], [300000, 5]] };
-  var cfg = { pvValue: 10000, ref1: 10, ref2: 5, ref3: 2, matchPct: 7, dailyCap: 0, minWithdraw: 5000, tiers: DEF_TIERS, payTo: '', officeAddress: '' };
+  var cfg = { pvValue: 10000, profitPerPv: 60000, pvRef1: 100, pvRef2: 50, pvRef3: 20, pvMatch: 50, memberDailyCap: 50000, refBudgetPct: 30, matchBudgetPct: 10, minWithdraw: 5000, tiers: DEF_TIERS, payTo: '', officeAddress: '' };
   var S = { view: 'home', sub: '', cat: 'all', cond: 'all', q: '', products: [], loaded: false, member: null, saved: [], ck: null, chatTab: 'mine', netRoot: '', net: null, ledger: null, orders: null, wds: null, led: { type: 'all', from: '', to: '' }, unsubChat: null, unsubMember: null, memberUid: '' };
   try { S.saved = JSON.parse(localStorage.getItem('af_sec_saved') || '[]') || []; } catch (e) { S.saved = []; }
 
@@ -35,6 +35,7 @@
   function login() { if (typeof window.marketOpenLogin === 'function') window.marketOpenLogin(); else say('Please sign in first.'); }
 
   /* ---------- prices, PV ---------- */
+  function pvTxt(x) { return String(Math.round((Number(x) || 0) * 100) / 100); }
   function pvOf(p) {
     if (p && p.pvFixed && typeof p.pv === 'number') return p.pv;
     var list = (cfg.tiers && cfg.tiers[p.category]) || [], pv = 0, price = Number(p.price) || 0;
@@ -45,7 +46,7 @@
     var d = dbx(); if (!d) return Promise.resolve();
     return d.collection('secConfig').doc('main').get().then(function (s) {
       if (!s.exists) return; var c = s.data() || {};
-      ['pvValue', 'ref1', 'ref2', 'ref3', 'matchPct', 'dailyCap', 'minWithdraw'].forEach(function (k) { if (c[k] !== undefined && c[k] !== '' && !isNaN(Number(c[k]))) cfg[k] = Number(c[k]); });
+      ['pvValue', 'profitPerPv', 'pvRef1', 'pvRef2', 'pvRef3', 'pvMatch', 'memberDailyCap', 'refBudgetPct', 'matchBudgetPct', 'minWithdraw'].forEach(function (k) { if (c[k] !== undefined && c[k] !== '' && !isNaN(Number(c[k]))) cfg[k] = Number(c[k]); });
       cfg.payTo = c.payTo || ''; cfg.officeAddress = c.officeAddress || '';
       if (c.tiers) { try { cfg.tiers = typeof c.tiers === 'string' ? JSON.parse(c.tiers) : c.tiers; } catch (e) { } }
     }).catch(function () { });
@@ -283,7 +284,7 @@
         kids = '<div class="tk">' + (n.leftUid && map[n.leftUid] ? node(n.leftUid, d + 1) : slot(n, 'L')) + (n.rightUid && map[n.rightUid] ? node(n.rightUid, d + 1) : slot(n, 'R')) + '</div>';
       }
       var pend = n.status === 'pending';
-      return '<div class="tn"><button type="button" class="tbox' + (pend ? ' pend' : '') + '" data-a="node" data-id="' + esc(n.uid) + '">' + avatar(n.name || n.username, n.photo, 'sm') + '<b>' + esc(String(n.name || n.username).split(' ')[0]) + '</b><small>@' + esc(n.username) + '</small><em>L ' + (n.leftPv || 0) + ' · R ' + (n.rightPv || 0) + '</em></button>' + kids + '</div>';
+      return '<div class="tn"><button type="button" class="tbox' + (pend ? ' pend' : '') + '" data-a="node" data-id="' + esc(n.uid) + '">' + avatar(n.name || n.username, n.photo, 'sm') + '<b>' + esc(String(n.name || n.username).split(' ')[0]) + '</b><small>@' + esc(n.username) + '</small><em>L ' + pvTxt(n.leftPv) + ' · R ' + pvTxt(n.rightPv) + '</em></button>' + kids + '</div>';
     }
     return '<div class="sec-tree">' + node(rootUid, 1) + '</div>';
   }
@@ -300,13 +301,13 @@
     var subs = { wallet: walletPaint, network: networkPaint, orders: ordersPaint, withdraw: withdrawPaint, invite: invitePaint, settings: settingsPaint, disclaimer: disclaimerPaint };
     if (S.sub && subs[S.sub]) { setTitle({ wallet: 'My Wallet', network: 'My Network', orders: 'My Orders', withdraw: 'Withdraw', invite: 'Register New Member', settings: 'Settings', disclaimer: 'Income Disclaimer' }[S.sub], false); subs[S.sub](el); return; }
     setTitle('Afrishine Shop', true);
-    var carry = (m.leftBal || 0) + (m.rightBal || 0), link = location.origin + '/shop?ref=' + encodeURIComponent(m.username);
+    var carry = Math.round(((m.leftBal || 0) + (m.rightBal || 0)) * 100) / 100, link = location.origin + '/shop?ref=' + encodeURIComponent(m.username);
     el.innerHTML = '<div class="sec-prof"><div class="sec-prof-top">' + avatar(ownName(m, u), m.photo || (u && u.photoURL), 'lg') + '<div><b>' + esc(ownName(m, u)) + '</b><span>@' + esc(m.username) + '</span><em class="sec-stat ' + (m.status === 'active' ? 'on' : '') + '">' + (m.status === 'active' ? '● Active member' : '● Pending — waiting for payment confirmation') + '</em></div></div>' +
       '<p class="sec-hint">Sponsor: @' + esc(m.sponsorUsername || '-') + '</p></div>' +
       '<h3 class="sec-h">Wallet</h3><div class="sec-stats"><div class="sec-st"><small>Total Earned</small><b>' + rwf(m.earnedTotal) + '</b></div><div class="sec-st"><small>Total Withdrawn</small><b>' + rwf(m.withdrawn) + '</b></div><div class="sec-st hi"><small>Available Balance</small><b>' + rwf(m.balance) + '</b></div></div>' +
       '<button type="button" class="sec-btn gold" data-a="sub" data-v="withdraw">Withdraw</button>' +
-      '<h3 class="sec-h">PV (points)</h3><div class="sec-stats four"><div class="sec-st"><small>Left PV</small><b>' + (m.leftPv || 0) + '</b></div><div class="sec-st"><small>Right PV</small><b>' + (m.rightPv || 0) + '</b></div><div class="sec-st"><small>Matched PV</small><b>' + (m.matchedPv || 0) + '</b></div><div class="sec-st"><small>Carry Forward</small><b>' + carry + '</b></div></div>' +
-      '<h3 class="sec-h">Earnings</h3><div class="sec-stats four"><div class="sec-st"><small>Referral L1 (' + cfg.ref1 + '%)</small><b>' + rwf(m.refL1) + '</b></div><div class="sec-st"><small>Referral L2 (' + cfg.ref2 + '%)</small><b>' + rwf(m.refL2) + '</b></div><div class="sec-st"><small>Referral L3 (' + cfg.ref3 + '%)</small><b>' + rwf(m.refL3) + '</b></div><div class="sec-st"><small>Matching bonus (' + cfg.matchPct + '%)</small><b>' + rwf(m.matchEarned) + '</b></div></div>' +
+      '<h3 class="sec-h">PV (points)</h3><div class="sec-stats four"><div class="sec-st"><small>Left PV</small><b>' + pvTxt(m.leftPv) + '</b></div><div class="sec-st"><small>Right PV</small><b>' + pvTxt(m.rightPv) + '</b></div><div class="sec-st"><small>Matched PV</small><b>' + pvTxt(m.matchedPv) + '</b></div><div class="sec-st"><small>Carry Forward</small><b>' + carry + '</b></div></div>' +
+      '<h3 class="sec-h">Earnings</h3><div class="sec-stats four"><div class="sec-st"><small>Referral L1</small><b>' + rwf(m.refL1) + '</b></div><div class="sec-st"><small>Referral L2</small><b>' + rwf(m.refL2) + '</b></div><div class="sec-st"><small>Referral L3</small><b>' + rwf(m.refL3) + '</b></div><div class="sec-st"><small>Matching bonus</small><b>' + rwf(m.matchEarned) + '</b></div></div>' +
       '<h3 class="sec-h">Your link</h3><div class="sec-link-box"><input readonly value="' + esc(link) + '" onclick="this.select()"><button type="button" class="sec-btn gold" data-a="shareLink">Share</button></div>' +
       '<div class="sec-quick"><button type="button" data-a="sub" data-v="network">🌳 My Network</button><button type="button" data-a="sub" data-v="wallet">💰 My Wallet</button><button type="button" data-a="sub" data-v="orders">📦 My Orders</button><button type="button" data-a="sub" data-v="invite">➕ Register member</button></div>' +
       '<p class="sec-disc">Commissions come only from real product purchases, not from recruiting alone. Earnings are not guaranteed and depend on sales. <a href="#" data-a="sub" data-v="disclaimer">Read the income disclaimer</a></p>';
@@ -355,7 +356,7 @@
   function nodeSheet(uid) {
     var n = null; (S.net || (S.ck && S.ck.nodes) || []).forEach(function (x) { if (x.uid === uid) n = x; }); if (!n) return;
     sheet('<div class="sec-sh-h"><b>' + esc(n.name) + '</b><button type="button" data-a="close">✕</button></div><div class="sec-prof-top">' + avatar(n.name, n.photo, 'lg') + '<div><b>@' + esc(n.username) + '</b><span>' + (n.status === 'active' ? 'Active' : 'Pending') + '</span></div></div>' +
-      '<div class="sec-stats four"><div class="sec-st"><small>Left PV</small><b>' + (n.leftPv || 0) + '</b></div><div class="sec-st"><small>Right PV</small><b>' + (n.rightPv || 0) + '</b></div><div class="sec-st"><small>Sponsor</small><b>@' + esc(n.sponsorUsername || '-') + '</b></div><div class="sec-st"><small>Joined</small><b>' + esc((when(n.createdAt) || '').split(' ')[0]) + '</b></div></div>' +
+      '<div class="sec-stats four"><div class="sec-st"><small>Left PV</small><b>' + pvTxt(n.leftPv) + '</b></div><div class="sec-st"><small>Right PV</small><b>' + pvTxt(n.rightPv) + '</b></div><div class="sec-st"><small>Sponsor</small><b>@' + esc(n.sponsorUsername || '-') + '</b></div><div class="sec-st"><small>Joined</small><b>' + esc((when(n.createdAt) || '').split(' ')[0]) + '</b></div></div>' +
       (S.net ? '<button type="button" class="sec-btn" data-a="netRoot" data-id="' + esc(n.uid) + '">View team under this person</button>' : ''));
   }
   function ordersPaint(el) {
@@ -586,14 +587,20 @@
   }
   function aProducts(b) {
     var e = A.edit || {}, cats = CATS.map(function (c) { return '<option value="' + c[0] + '"' + (e.category === c[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('');
-    dbx().collection('secProducts').limit(200).get().then(function (s) {
-      var rows = []; s.forEach(function (d) { var x = d.data(); x.id = d.id; rows.push(x); }); rows.sort(function (x, y) { return ms(y.createdAt) - ms(x.createdAt); });
-      b.innerHTML = '<div class="sa-form"><h3 class="adm-h">' + (e.id ? 'Edit product' : 'Add product') + '</h3><input id="spTitle" placeholder="Product name" maxlength="90" value="' + esc(e.title || '') + '"><select id="spCat">' + cats + '</select><input id="spPrice" type="number" inputmode="numeric" placeholder="Price (RWF)" value="' + esc(e.price || '') + '"><input id="spStock" type="number" inputmode="numeric" placeholder="Stock (empty = unlimited)" value="' + (typeof e.stock === 'number' ? e.stock : '') + '"><select id="spCond"><option' + (e.condition !== 'Used' ? ' selected' : '') + '>New</option><option' + (e.condition === 'Used' ? ' selected' : '') + '>Used</option></select><textarea id="spDesc" rows="3" placeholder="Description" maxlength="1500">' + esc(e.description || '') + '</textarea>' +
+    Promise.all([dbx().collection('secProducts').limit(200).get(), dbx().collection('secProductCosts').limit(300).get().catch(function () { return null; })]).then(function (rs) {
+      var s = rs[0]; A.costs = {}; if (rs[1]) rs[1].forEach(function (c) { A.costs[c.id] = (c.data() || {}).cost; });
+      var rows = []; s.forEach(function (d) { var x = d.data(); x.id = d.id; x.cost = A.costs[d.id]; rows.push(x); }); rows.sort(function (x, y) { return ms(y.createdAt) - ms(x.createdAt); });
+      b.innerHTML = '<div class="sa-form"><h3 class="adm-h">' + (e.id ? 'Edit product' : 'Add product') + '</h3><input id="spTitle" placeholder="Product name" maxlength="90" value="' + esc(e.title || '') + '"><select id="spCat">' + cats + '</select><input id="spPrice" type="number" inputmode="numeric" placeholder="Price (RWF)" value="' + esc(e.price || '') + '"><input id="spCost" type="number" inputmode="numeric" placeholder="Cost price: what you paid (RWF). Only you see this" value="' + (typeof e.cost === 'number' ? e.cost : '') + '"><input id="spStock" type="number" inputmode="numeric" placeholder="Stock (empty = unlimited)" value="' + (typeof e.stock === 'number' ? e.stock : '') + '"><select id="spCond"><option' + (e.condition !== 'Used' ? ' selected' : '') + '>New</option><option' + (e.condition === 'Used' ? ' selected' : '') + '>Used</option></select><textarea id="spDesc" rows="3" placeholder="Description" maxlength="1500">' + esc(e.description || '') + '</textarea>' +
         '<div class="sa-imgs">' + A.imgs.map(function (u, i) { return '<span><img src="' + esc(u) + '" alt=""><button type="button" data-sa="rmimg" data-v="' + i + '">✕</button></span>'; }).join('') + '</div><input type="file" id="spFile" accept="image/*" multiple><small id="spPv"></small><div class="sa-btns"><button type="button" class="adm-btn" data-sa="saveProduct">' + (e.id ? 'Save changes' : 'Add product') + '</button>' + (e.id ? '<button type="button" class="adm-btn" data-sa="cancelEdit">Cancel</button>' : '') + '</div></div>' +
         '<h3 class="adm-h">Products (' + rows.length + ')</h3>' + rows.map(function (p) { return '<div class="sa-card row"><div class="grow"><b>' + esc(p.title) + '</b><small>' + esc(catName(p.category)) + ' · ' + money(p.price) + ' · PV ' + pvOf(p) + (typeof p.stock === 'number' ? ' · stock ' + p.stock : '') + (p.active === false ? ' · HIDDEN' : '') + '</small></div><div class="sa-btns"><button type="button" class="adm-btn" data-sa="editP" data-id="' + esc(p.id) + '">Edit</button><button type="button" class="adm-btn" data-sa="togP" data-id="' + esc(p.id) + '" data-v="' + (p.active === false ? '1' : '0') + '">' + (p.active === false ? 'Show' : 'Hide') + '</button><button type="button" class="adm-btn danger" data-sa="delP" data-id="' + esc(p.id) + '">Delete</button></div></div>'; }).join('');
       A.rows = rows;
-      var up = function () { var pe = $('spPv'), pr = Number(($('spPrice') || {}).value) || 0, ct = ($('spCat') || {}).value; if (pe) pe.textContent = 'PV for this product: ' + pvOf({ price: pr, category: ct }); }; up();
-      var pr = $('spPrice'), ct = $('spCat'); if (pr) pr.oninput = up; if (ct) ct.onchange = up;
+      var up = function () {
+        var pe = $('spPv'), pr = Number(($('spPrice') || {}).value) || 0, ct = ($('spCat') || {}).value, cs = ($('spCost') || {}).value;
+        if (!pe) return;
+        if (cs !== '' && Number(cs) > 0 && pr > Number(cs)) { var pf = pr - Number(cs), pv = Math.floor(pf / cfg.profitPerPv * 100 + 1e-7) / 100; pe.textContent = 'Profit ' + money(pf) + ' · PV for this product: ' + pv + ' (' + money(Math.floor(pv * cfg.pvValue)) + ')'; }
+        else pe.textContent = 'No cost entered: PV from the category table = ' + pvOf({ price: pr, category: ct });
+      }; up();
+      var pr = $('spPrice'), ct = $('spCat'), cs2 = $('spCost'); if (pr) pr.oninput = up; if (ct) ct.onchange = up; if (cs2) cs2.oninput = up;
     });
   }
   function aWd(b) {
@@ -607,18 +614,18 @@
       var root = rows.some(function (r) { return r.root; });
       var owed = 0; rows.forEach(function (r) { owed += (r.balance || 0) + (r.pendingWd || 0); });
       b.innerHTML = '<div class="sa-card"><b>' + rows.length + ' members</b><small>Owed to members (wallets + pending withdrawals): ' + money(owed) + '</small><div class="sa-btns">' + (root ? '' : '<button type="button" class="adm-btn" data-sa="seed">Create company root account</button>') + '<button type="button" class="adm-btn" data-sa="match">Run daily matching now</button></div><small>' + (root ? '' : 'Create the company account first: it is the top of the tree (username “afrishine”). New members can use it as sponsor.') + ' Matching also runs by itself every day if you add the Vercel Cron (see the setup notes).</small></div>' +
-        rows.map(function (m) { return '<div class="sa-card row"><div class="grow"><b>@' + esc(m.username) + ' · ' + esc(m.name) + '</b><small>' + esc(m.status) + ' · sponsor @' + esc(m.sponsorUsername || '-') + ' · L ' + (m.leftPv || 0) + ' / R ' + (m.rightPv || 0) + ' PV · balance ' + money(m.balance) + '</small></div></div>'; }).join('');
+        rows.map(function (m) { return '<div class="sa-card row"><div class="grow"><b>@' + esc(m.username) + ' · ' + esc(m.name) + '</b><small>' + esc(m.status) + ' · sponsor @' + esc(m.sponsorUsername || '-') + ' · L ' + pvTxt(m.leftPv) + ' / R ' + pvTxt(m.rightPv) + ' PV · balance ' + money(m.balance) + '</small></div></div>'; }).join('');
     }).catch(function () { b.innerHTML = '<p class="adm-empty">Could not load members.</p>'; });
   }
   function tiersText() { var t = cfg.tiers || {}; return CATS.map(function (c) { return c[0] + ': ' + (t[c[0]] || []).map(function (x) { return x[0] + '=' + x[1]; }).join(', '); }).join('\n'); }
   function aSettings(b) {
     var f = function (id, label, val, hint) { return '<label>' + label + '<input id="' + id + '" value="' + esc(val) + '">' + (hint ? '<small>' + hint + '</small>' : '') + '</label>'; };
-    b.innerHTML = '<div class="sa-form">' + f('stPv', 'Value of 1 PV (RWF)', cfg.pvValue) + f('stR1', 'Referral level 1 (%)', cfg.ref1) + f('stR2', 'Referral level 2 (%)', cfg.ref2) + f('stR3', 'Referral level 3 (%)', cfg.ref3) + f('stMatch', 'Binary matching bonus (%)', cfg.matchPct) + f('stCap', 'Daily matching cap per member (RWF, 0 = no cap)', cfg.dailyCap) + f('stMin', 'Minimum withdrawal (RWF)', cfg.minWithdraw) +
+    b.innerHTML = '<div class="sa-form">' + f('stPv', 'Value of 1 PV (RWF)', cfg.pvValue) + f('stPpp', 'Profit that earns 1 PV (RWF): PV = (price - cost) / this', cfg.profitPerPv) + f('stR1', 'Referral level 1 (% of PV value)', cfg.pvRef1) + f('stR2', 'Referral level 2 (% of PV value)', cfg.pvRef2) + f('stR3', 'Referral level 3 (% of PV value)', cfg.pvRef3) + f('stMatch', 'Binary matching bonus (% of PV value, 50 = 5,000 per matched PV)', cfg.pvMatch) + f('stCap', 'Daily matching cap per member (RWF, 0 = no cap)', cfg.memberDailyCap) + f('stRB', 'Safety: referral budget (% of profit)', cfg.refBudgetPct) + f('stMB', 'Safety: matching budget (% of profit)', cfg.matchBudgetPct) + f('stMin', 'Minimum withdrawal (RWF)', cfg.minWithdraw) +
       f('stPay', 'Where customers send the money', cfg.payTo, 'e.g. MoMo 0788 000 000 (Afrishine Security)') + f('stOffice', 'Office address for pickup', cfg.officeAddress) +
       '<label>PV points per category<textarea id="stTiers" rows="8">' + esc(tiersText()) + '</textarea><small>One line per category: <b>price=PV</b> pairs. A product earns the highest PV whose price it reaches.</small></label><button type="button" class="adm-btn" data-sa="saveCfg">Save settings</button></div>';
   }
   function adminChange(e) { var t = e.target; if (t && t.id === 'spFile') { var files = Array.prototype.slice.call(t.files || [], 0, 4 - A.imgs.length); if (!files.length) return; say('Uploading photos…'); Promise.all(files.map(uploadImage)).then(function (urls) { A.imgs = A.imgs.concat(urls); readForm(); adminPaint(); }).catch(function (er) { say(er.message); }); } }
-  function readForm() { A.edit = A.edit || {}; var g = function (id) { var x = $(id); return x ? x.value : ''; }; if ($('spTitle')) { A.edit.title = g('spTitle'); A.edit.category = g('spCat'); A.edit.price = g('spPrice'); A.edit.stock = g('spStock') === '' ? undefined : Number(g('spStock')); A.edit.condition = g('spCond'); A.edit.description = g('spDesc'); } }
+  function readForm() { A.edit = A.edit || {}; var g = function (id) { var x = $(id); return x ? x.value : ''; }; if ($('spTitle')) { A.edit.title = g('spTitle'); A.edit.category = g('spCat'); A.edit.price = g('spPrice'); A.edit.cost = g('spCost') === '' ? undefined : Number(g('spCost')); A.edit.stock = g('spStock') === '' ? undefined : Number(g('spStock')); A.edit.condition = g('spCond'); A.edit.description = g('spDesc'); } }
   function aDo(action, body, okMsg, btn) {
     if (btn) btn.disabled = true;
     ask(action, body).then(function (r) { say(okMsg || 'Done.'); adminPaint(); return r; }).catch(function (er) { say(er.message); if (btn) btn.disabled = false; });
@@ -639,8 +646,8 @@
       var tiers = {}, bad = false;
       String($('stTiers').value).split('\n').forEach(function (line) { var p = line.split(':'); if (p.length < 2) return; var k = p[0].trim(), list = []; p.slice(1).join(':').split(',').forEach(function (x) { var q = x.split('='); if (q.length === 2 && !isNaN(Number(q[0])) && !isNaN(Number(q[1]))) list.push([Number(q[0]), Number(q[1])]); else if (x.trim()) bad = true; }); tiers[k] = list; });
       if (bad) return say('Check the PV lines: use price=PV, separated by commas.');
-      var doc = { pvValue: Number($('stPv').value) || 10000, ref1: Number($('stR1').value) || 0, ref2: Number($('stR2').value) || 0, ref3: Number($('stR3').value) || 0, matchPct: Number($('stMatch').value) || 0, dailyCap: Number($('stCap').value) || 0, minWithdraw: Number($('stMin').value) || 0, payTo: $('stPay').value.trim(), officeAddress: $('stOffice').value.trim(), tiers: JSON.stringify(tiers), updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
-      dbx().collection('secConfig').doc('main').set(doc, { merge: true }).then(function () { cfg.tiers = tiers; ['pvValue', 'ref1', 'ref2', 'ref3', 'matchPct', 'dailyCap', 'minWithdraw'].forEach(function (k) { cfg[k] = doc[k]; }); cfg.payTo = doc.payTo; cfg.officeAddress = doc.officeAddress; say('Settings saved.'); }).catch(function () { say('Could not save settings.'); });
+      var doc = { pvValue: Number($('stPv').value) || 10000, profitPerPv: Number($('stPpp').value) || 60000, pvRef1: Number($('stR1').value) || 0, pvRef2: Number($('stR2').value) || 0, pvRef3: Number($('stR3').value) || 0, pvMatch: Number($('stMatch').value) || 0, memberDailyCap: Number($('stCap').value) || 0, refBudgetPct: Number($('stRB').value) || 0, matchBudgetPct: Number($('stMB').value) || 0, minWithdraw: Number($('stMin').value) || 0, payTo: $('stPay').value.trim(), officeAddress: $('stOffice').value.trim(), tiers: JSON.stringify(tiers), updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+      dbx().collection('secConfig').doc('main').set(doc, { merge: true }).then(function () { cfg.tiers = tiers; ['pvValue', 'profitPerPv', 'pvRef1', 'pvRef2', 'pvRef3', 'pvMatch', 'memberDailyCap', 'refBudgetPct', 'matchBudgetPct', 'minWithdraw'].forEach(function (k) { cfg[k] = doc[k]; }); cfg.payTo = doc.payTo; cfg.officeAddress = doc.officeAddress; say('Settings saved.'); }).catch(function () { say('Could not save settings.'); });
     }
     else if (a === 'rmimg') { readForm(); A.imgs.splice(Number(v), 1); adminPaint(); }
     else if (a === 'editP') { var p = null; (A.rows || []).forEach(function (x) { if (x.id === id) p = x; }); if (p) { A.edit = p; A.imgs = (p.images || []).slice(); adminPaint(); window.scrollTo(0, 0); } }
@@ -652,9 +659,11 @@
       if (!e2.title || e2.title.trim().length < 3) return say('Write the product name.'); if (price < 1000) return say('Write the price in RWF.'); if (!A.imgs.length) return say('Add at least one photo.');
       var data = { title: e2.title.trim().slice(0, 90), category: e2.category || 'other', price: price, condition: e2.condition || 'New', description: String(e2.description || '').slice(0, 1500), images: A.imgs.slice(0, 4), active: e2.active !== false };
       if (typeof e2.stock === 'number' && !isNaN(e2.stock)) data.stock = e2.stock; else if (e2.id) data.stock = firebase.firestore.FieldValue.delete();
+      var cost = (typeof e2.cost === 'number' && !isNaN(e2.cost) && e2.cost > 0) ? Math.floor(e2.cost) : undefined;
+      if (cost !== undefined) { if (cost >= price) return say('The cost must be lower than the selling price.'); data.pv = Math.floor((price - cost) / cfg.profitPerPv * 100 + 1e-7) / 100; data.pvFixed = true; } else data.pvFixed = false;
       var ref2 = e2.id ? dbx().collection('secProducts').doc(e2.id) : dbx().collection('secProducts').doc();
       if (!e2.id) data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
-      b.disabled = true; ref2.set(data, { merge: true }).then(function () { say('Product saved.'); A.edit = null; A.imgs = []; S.loaded = false; adminPaint(); }).catch(function () { say('Could not save the product.'); b.disabled = false; });
+      b.disabled = true; ref2.set(data, { merge: true }).then(function () { var cr = dbx().collection('secProductCosts').doc(ref2.id); return cost !== undefined ? cr.set({ cost: cost }) : (e2.id ? cr.delete().catch(function () { }) : null); }).then(function () { say('Product saved.'); A.edit = null; A.imgs = []; S.loaded = false; adminPaint(); }).catch(function () { say('Could not save the product.'); b.disabled = false; });
     }
   }
 
