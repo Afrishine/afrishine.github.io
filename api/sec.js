@@ -50,14 +50,16 @@ async function createOrder(user, b) {
   const items = (Array.isArray(b.items) ? b.items : []).slice(0, 10);
   if (!items.length) throw Fail('Choose a product first.');
   const docs = await fb.batchGet(items.map((i) => 'secProducts/' + clean(i.id, 40)));
-  let total = 0, pv = 0; const lines = [];
+  const cdocs = await fb.batchGet(items.map((i) => 'secProductCosts/' + clean(i.id, 40)));
+  let total = 0, pv = 0, profit = 0; const lines = [];
   items.forEach((i) => {
     const id = clean(i.id, 40), p = docs['secProducts/' + id], qty = Math.floor(Number(i.qty) || 0);
     if (!p || p.active === false) throw Fail('A product in your order is no longer available.');
     if (qty < 1 || qty > 20) throw Fail('Quantity must be between 1 and 20.');
     if (typeof p.stock === 'number' && p.stock < qty) throw Fail('Not enough stock for "' + p.title + '".');
     const price = Math.floor(Number(p.price) || 0), unitPv = typeof p.pv === 'number' && p.pv >= 0 && p.pvFixed ? p.pv : plan.pvFor(price, p.category, cfg.tiers);
-    total += price * qty; pv += unitPv * qty;
+    const costDoc = cdocs['secProductCosts/' + id], unitProfit = costDoc && typeof costDoc.cost === 'number' && price > costDoc.cost ? price - costDoc.cost : unitPv * cfg.profitPerPv;
+    total += price * qty; pv = plan.round2(pv + unitPv * qty); profit += unitProfit * qty;
     lines.push({ id, title: clean(p.title, 90), price, qty, pv: unitPv, image: (p.images && p.images[0]) || '' });
   });
   const orderId = rid(), writes = [];
@@ -98,7 +100,7 @@ async function createOrder(user, b) {
       leftPv: 0, rightPv: 0, leftBal: 0, rightBal: 0, matchedPv: 0, balance: 0, earnedTotal: 0, withdrawn: 0, pendingWd: 0, refL1: 0, refL2: 0, refL3: 0, matchEarned: 0, createdAt: new Date()
     }));
   }
-  writes.push(W.create('secOrders/' + orderId, { id: orderId, uid: user.uid, username: me ? me.username : reg.username, name: me ? me.name : name, items: lines, total, pv, payStatus: 'awaiting', pickStatus: 'pending', newMember: !me, createdAt: new Date() }));
+  writes.push(W.create('secOrders/' + orderId, { id: orderId, uid: user.uid, username: me ? me.username : reg.username, name: me ? me.name : name, items: lines, total, pv, profit: Math.round(profit), payStatus: 'awaiting', pickStatus: 'pending', newMember: !me, createdAt: new Date() }));
   try { await fb.commit(writes); }
   catch (e) {
     if (e.status !== 409) throw e;
@@ -197,19 +199,28 @@ async function confirm(admin, b) {
       writes.push(W.create('secLedger/pv_' + orderId + '_' + anc, { type: 'pv', uid: anc, leg: below.leg, pv: o.pv, orderId, fromUid: o.uid, fromName: buyer.username, createdAt: now }));
     }
   }
-  // Referral commission: sponsor line, 3 levels, from the confirmed order value
-  const amounts = plan.referralAmounts(o.total, cfg.refPct);
+  // Referral commission: sponsor line, 3 levels, from the PV of the order (100% / 50% / 20% of the PV value).
+  // Company safety: all referral commission ever paid stays <= refBudgetPct of the profit of confirmed orders.
+  const stats = (await fb.getDoc('secStats/company')) || {}, orderProfit = typeof o.profit === 'number' ? o.profit : (o.pv || 0) * cfg.profitPerPv;
+  const raw = plan.referralAmounts(o.pv || 0, cfg.pvValue, cfg.refPct), payees = [];
   let cur = buyer;
   for (let lvl = 0; lvl < 3; lvl++) {
     if (!cur.sponsorUid) break;
     const sp = await fb.getDoc('secMembers/' + cur.sponsorUid);
     if (!sp) break;
-    if (sp.status === 'active' && amounts[lvl] > 0) {
-      writes.push(W.inc('secMembers/' + cur.sponsorUid, { balance: amounts[lvl], earnedTotal: amounts[lvl], ['refL' + (lvl + 1)]: amounts[lvl] }));
-      writes.push(W.create('secLedger/com_' + orderId + '_L' + (lvl + 1), { type: 'ref', uid: cur.sponsorUid, level: lvl + 1, amount: amounts[lvl], orderId, fromUid: o.uid, fromName: buyer.username, createdAt: now }));
-    }
+    if (sp.status === 'active' && raw[lvl] > 0) payees.push({ lvl, uid: cur.sponsorUid, amount: raw[lvl] });
     cur = sp;
   }
+  const allowance = Math.floor(((stats.profit || 0) + orderProfit) * cfg.refBudgetPct / 100) - (stats.refPaid || 0);
+  const scaled = plan.scaleToAllowance(payees.map((x) => x.amount), allowance);
+  let refTotal = 0;
+  payees.forEach((x, i) => {
+    const amt = scaled.amounts[i]; if (amt <= 0) return;
+    refTotal += amt;
+    writes.push(W.inc('secMembers/' + x.uid, { balance: amt, earnedTotal: amt, ['refL' + (x.lvl + 1)]: amt }));
+    writes.push(W.create('secLedger/com_' + orderId + '_L' + (x.lvl + 1), { type: 'ref', uid: x.uid, level: x.lvl + 1, amount: amt, orderId, fromUid: o.uid, fromName: buyer.username, createdAt: now }));
+  });
+  writes.push(W.inc('secStats/company', { profit: Math.round(orderProfit), refPaid: refTotal }));
   if (writes.length > 480) throw Fail('This order touches too many members to confirm in one step. Contact the developer.');
   try { await fb.commit(writes); } catch (e) { if (e.status === 409) throw Fail('This order was already confirmed.'); throw e; }
   return { ok: true };
@@ -266,11 +277,26 @@ async function decideWithdraw(admin, b) {
 // ---------- daily binary matching (cron or admin button) ----------
 async function runMatching() {
   const cfg = await config(), d = day(); let paid = 0, total = 0;
-  const items = [];
-  await fb.listAll('secMembers', async (page) => { page.forEach((m) => { if (m.status === 'active') { const r = plan.matching(m.leftBal || 0, m.rightBal || 0, cfg); if (r.matched > 0) items.push({ uid: m.id, r }); } }); });
+  let items = [];
+  await fb.listAll('secMembers', async (page) => { page.forEach((m) => { if (m.status === 'active') { const r = plan.matching(m.leftBal || 0, m.rightBal || 0, cfg); if (r.matched > 0) items.push({ uid: m.id, left: m.leftBal || 0, right: m.rightBal || 0, r }); } }); });
+  // Company safety: all matching bonus ever paid stays <= matchBudgetPct of the profit of confirmed orders.
+  // If today's bonuses would go over, every member is paid the same share and the rest of the PV carries forward.
+  const stats = (await fb.getDoc('secStats/company')) || {};
+  const allowance = Math.floor((stats.profit || 0) * cfg.matchBudgetPct / 100) - (stats.matchPaid || 0);
+  const sum = items.reduce((a, it) => a + it.r.bonus, 0);
+  let scaledDown = false;
+  if (sum > Math.max(0, allowance)) {
+    scaledDown = true;
+    const f = sum > 0 ? Math.max(0, allowance) / sum : 0;
+    items = items.map((it) => {
+      const matched = plan.round2(it.r.matched * f), bonus = Math.floor(matched * cfg.pvValue * cfg.matchPct / 100);
+      return { uid: it.uid, left: it.left, right: it.right, r: Object.assign({}, it.r, { matched, bonus }) };
+    }).filter((it) => it.r.matched > 0 && it.r.bonus > 0);
+  }
   const mk = (it) => {
     const now = new Date(), w = [W.create('secLedger/match_' + it.uid + '_' + d, { type: 'match', uid: it.uid, pv: it.r.matched, amount: it.r.bonus, capped: it.r.capped, day: d, createdAt: now })];
     w.push(W.inc('secMembers/' + it.uid, { leftBal: -it.r.matched, rightBal: -it.r.matched, matchedPv: it.r.matched, balance: it.r.bonus, earnedTotal: it.r.bonus, matchEarned: it.r.bonus }));
+    w.push(W.inc('secStats/company', { matchPaid: it.r.bonus }));
     return w;
   };
   for (let i = 0; i < items.length; i += 100) {
@@ -281,7 +307,7 @@ async function runMatching() {
       for (const it of part) { try { await fb.commit(mk(it)); paid++; total += it.r.bonus; } catch (e2) { if (e2.status !== 409) throw e2; } }   // already paid today: skipped
     }
   }
-  return { ok: true, day: d, members: paid, total };
+  return { ok: true, day: d, members: paid, total, scaledDown };
 }
 
 async function seed(admin, b) {
