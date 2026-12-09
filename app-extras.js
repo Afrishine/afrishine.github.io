@@ -347,10 +347,14 @@ if(typeof auth!=='undefined'&&auth&&auth.onAuthStateChanged)auth.onAuthStateChan
  // Profile menu actions: premium features lead to their matching eligibility explanation.
  var oldMenu=window.ahProfileMenuAction;
  window.ahProfileMenuAction=function(action){
-  if(action==='Verification'){window.afOpenFeatureGate('verification');return}
-  if(action==='Subscription'){window.afOpenFeatureGate('subscription');return}
-  if(action==='Boost Your Post'){window.afOpenFeatureGate('boost');return}
-  if(action==='Ads'){window.afOpenFeatureGate('ads');return}
+  // Verified Badge, Subscription, Boost and Ads open the matching service in My Wallet (pay with AST, or add AST first).
+  var WSVC={'Verification':'verification','Subscription':'premium','Boost Your Post':'boost','Ads':'ads'};
+  if(WSVC[action]){
+   if(!(typeof currentFirebaseUser!=='undefined'&&currentFirebaseUser)){if(typeof window.notice==='function')window.notice('Please sign in first.');showPage('profile');return}
+   if(typeof window.showPage==='function')window.showPage('wallet');
+   var tries=0,t=setInterval(function(){var tile=document.querySelector('[data-act="svc:'+WSVC[action]+'"]');if(tile){clearInterval(t);tile.click()}else if(++tries>30)clearInterval(t)},150);
+   return;
+  }
   if(typeof oldMenu==='function')return oldMenu(action);
  };
  // Route all wallet actions to the Verified Badge gate while keeping the wallet itself accessible.
