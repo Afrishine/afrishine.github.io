@@ -567,7 +567,17 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
             return;
         } try {
             yield dbx.collection('verificationRequests').add({ uid: u.uid, displayName: u.displayName || 'Afrishine Member', profession, details, status: 'pending', createdAt: serverTime() });
-            $('ahVerifyMsg').textContent = 'Your verification request has been sent. The badge appears once your request is approved.';
+            $('ahVerifyMsg').textContent = 'Your request has been sent. Opening My Wallet so you can get your Verified Badge now. If you have no AST yet, add AST first (top-up or P2P), then tap Get Verification.';
+            setTimeout(function () {
+                try {
+                    if (window.AfrishineWallet && window.AfrishineWallet.open) window.AfrishineWallet.open();
+                    else if (typeof window.showPage === 'function') window.showPage('wallet');
+                    var tries = 0, t = setInterval(function () {
+                        var tile = document.querySelector('[data-act="svc:verification"]');
+                        if (tile) { clearInterval(t); tile.click(); } else if (++tries > 30) clearInterval(t);
+                    }, 150);
+                } catch (e2) { }
+            }, 1200);
         }
         catch (e) {
             $('ahVerifyMsg').textContent = firebaseErrorMessage(e);
