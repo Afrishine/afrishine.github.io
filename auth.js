@@ -13,6 +13,8 @@ function firebaseErrorMessage(e) {
         'auth/too-many-requests': 'Too many attempts. Please wait a moment and try again.',
         'auth/network-request-failed': 'Network error. Check your internet connection.',
         'auth/operation-not-allowed': 'This sign-in method is not available right now.',
+        'auth/web-storage-unsupported': 'Your browser is blocking storage that sign-in needs. Turn off private mode or allow cookies, then try again.',
+        'auth/timeout': 'The connection was too slow. Please try again.',
         'auth/popup-blocked': 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.',
         'auth/popup-closed-by-user': 'Sign-in was cancelled.',
         'auth/cancelled-popup-request': 'Sign-in was cancelled.',
@@ -78,15 +80,12 @@ function emailSignIn() {
         setAuthMessage(firebaseErrorMessage(e), true);
     } });
 }
-function googleSignIn() {
-    return __awaiter(this, void 0, void 0, function* () { if (!auth) {
-        setAuthMessage('We could not connect to Afrishine Hub services. Please check your connection and reload the page.', true);
-        return;
-    } try {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        const result = yield auth.signInWithPopup(provider);
-        const user = result.user;
-        currentFirebaseUser = user;
+/* Installed app (PWA / Android app) or a browser that blocks pop-ups: Google sign-in must use the full-page redirect, because a pop-up window is often closed or lost there. */
+function useRedirectForGoogle() {
+    try { return window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: minimal-ui)').matches || String(document.referrer || '').indexOf('android-app://') === 0 || navigator.standalone === true; } catch (e) { return false; }
+}
+function googleProfileSetup(user) {
+    return __awaiter(this, void 0, void 0, function* () {
         const username = (user.displayName || '').trim() || 'Afrishine Member';
         const userRef = db.collection('users').doc(user.uid);
         const userSnap = yield userRef.get();
@@ -95,6 +94,13 @@ function googleSignIn() {
             profileUpdate.createdAt = firebase.firestore.FieldValue.serverTimestamp();
         yield userRef.set(profileUpdate, { merge: true });
         yield db.collection('publicProfiles').doc(user.uid).set({ username: username, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+    });
+}
+/* The member is already signed in when this runs. A slow network while saving the profile must never be reported as a failed sign-in. */
+function finishGoogleSignIn(user) {
+    return __awaiter(this, void 0, void 0, function* () {
+        currentFirebaseUser = user;
+        try { yield googleProfileSetup(user); } catch (e) { console.warn('Google profile setup (will retry on next sign-in):', e); }
         setAuthMessage('Google sign-in successful.');
         if (pendingMarketplaceLogin) {
             pendingMarketplaceLogin = false;
@@ -102,9 +108,29 @@ function googleSignIn() {
             showPage('shop');
             loadMarketplacePosts();
         }
+    });
+}
+function googleRedirect(provider) {
+    sessionStorage.setItem('afrishine_google_redirect', '1');
+    setAuthMessage('Opening Google…');
+    return auth.signInWithRedirect(provider);
+}
+function googleSignIn() {
+    return __awaiter(this, void 0, void 0, function* () { if (!auth) {
+        setAuthMessage('We could not connect to Afrishine Hub services. Please check your connection and reload the page.', true);
+        return;
+    } if (navigator.onLine === false) {
+        setAuthMessage('You are offline. Connect to the internet and try again.', true);
+        return;
+    } const provider = new firebase.auth.GoogleAuthProvider(); try {
+        if (useRedirectForGoogle()) { yield googleRedirect(provider); return; }
+        const result = yield auth.signInWithPopup(provider);
+        yield finishGoogleSignIn(result.user);
     }
     catch (e) {
+        if (e && e.code === 'auth/popup-blocked') { try { yield googleRedirect(provider); return; } catch (e2) { e = e2; } }
         console.error(e);
+        sessionStorage.removeItem('afrishine_google_redirect');
         setAuthMessage(firebaseErrorMessage(e), true);
         const m = document.getElementById('marketLoginMessage');
         if (m && pendingMarketplaceLogin)
@@ -195,7 +221,12 @@ if (auth) {
             }
         }
     }));
-    auth.getRedirectResult().catch(function (e) { console.error('Google redirect result:', e); sessionStorage.removeItem('afrishine_marketplace_google_redirect'); pendingMarketplaceLogin = false; var loginMessage = document.getElementById('marketLoginMessage'); if (loginMessage)
+    auth.getRedirectResult().then(function (result) {
+        if (sessionStorage.getItem('afrishine_google_redirect') === '1') {
+            sessionStorage.removeItem('afrishine_google_redirect');
+            if (result && result.user) finishGoogleSignIn(result.user);
+        }
+    }).catch(function (e) { console.error('Google redirect result:', e); if (sessionStorage.getItem('afrishine_google_redirect') === '1') { sessionStorage.removeItem('afrishine_google_redirect'); setAuthMessage(firebaseErrorMessage(e), true); } sessionStorage.removeItem('afrishine_marketplace_google_redirect'); pendingMarketplaceLogin = false; var loginMessage = document.getElementById('marketLoginMessage'); if (loginMessage)
         loginMessage.textContent = firebaseErrorMessage(e); });
 }
 
