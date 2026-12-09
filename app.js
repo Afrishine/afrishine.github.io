@@ -43,7 +43,9 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 /* Firebase Auth + Firestore. Media files are uploaded through the Afrishine Cloudflare Worker. */
 const firebaseConfig = {
     apiKey: "AIzaSyBnrdoguyhUd_E3I5RHqcQxHNVLa6kIMX4",
-    authDomain: "afrishine-hub.firebaseapp.com",
+    /* On afrishine.vercel.app sign-in runs on our own domain (Vercel forwards /__/auth/ to Firebase, see vercel.json). Browsers block the
+       cross-site storage that a redirect sign-in needs, which made Google sign-in fail or "forget" the member after a refresh. */
+    authDomain: (function () { try { return location.hostname === 'afrishine.vercel.app' ? 'afrishine.vercel.app' : 'afrishine-hub.firebaseapp.com'; } catch (e) { return 'afrishine-hub.firebaseapp.com'; } })(),
     projectId: "afrishine-hub",
     storageBucket: "afrishine-hub.firebasestorage.app",
     messagingSenderId: "553901207884",
