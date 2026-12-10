@@ -223,7 +223,10 @@ async function confirm(admin, b) {
   writes.push(W.inc('secStats/company', { profit: Math.round(orderProfit), refPaid: refTotal }));
   if (writes.length > 480) throw Fail('This order touches too many members to confirm in one step. Contact the developer.');
   try { await fb.commit(writes); } catch (e) { if (e.status === 409) throw Fail('This order was already confirmed.'); throw e; }
-  return { ok: true };
+  // Instant matching: the order is paid, so every upline member whose legs now match gets the bonus in their wallet right away.
+  let matchRes = { members: 0, total: 0 };
+  if (o.pv > 0) { try { matchRes = await payMatching(cfg, chain.slice(0, -1), 'o' + orderId); } catch (e) { /* the safety net run will pay it */ } }
+  return { ok: true, matching: matchRes };
 }
 
 async function pick(admin, b) {
@@ -274,40 +277,50 @@ async function decideWithdraw(admin, b) {
   return { ok: true };
 }
 
-// ---------- daily binary matching (cron or admin button) ----------
-async function runMatching() {
-  const cfg = await config(), d = day(); let paid = 0, total = 0;
-  let items = [];
-  await fb.listAll('secMembers', async (page) => { page.forEach((m) => { if (m.status === 'active') { const r = plan.matching(m.leftBal || 0, m.rightBal || 0, cfg); if (r.matched > 0) items.push({ uid: m.id, left: m.leftBal || 0, right: m.rightBal || 0, r }); } }); });
-  // Company safety: all matching bonus ever paid stays <= matchBudgetPct of the profit of confirmed orders.
-  // If today's bonuses would go over, every member is paid the same share and the rest of the PV carries forward.
-  const stats = (await fb.getDoc('secStats/company')) || {};
-  const allowance = Math.floor((stats.profit || 0) * cfg.matchBudgetPct / 100) - (stats.matchPaid || 0);
-  const sum = items.reduce((a, it) => a + it.r.bonus, 0);
-  let scaledDown = false;
-  if (sum > Math.max(0, allowance)) {
-    scaledDown = true;
-    const f = sum > 0 ? Math.max(0, allowance) / sum : 0;
-    items = items.map((it) => {
-      const matched = plan.round2(it.r.matched * f), bonus = Math.floor(matched * cfg.pvValue * cfg.matchPct / 100);
-      return { uid: it.uid, left: it.left, right: it.right, r: Object.assign({}, it.r, { matched, bonus }) };
-    }).filter((it) => it.r.matched > 0 && it.r.bonus > 0);
-  }
-  const mk = (it) => {
-    const now = new Date(), w = [W.create('secLedger/match_' + it.uid + '_' + d, { type: 'match', uid: it.uid, pv: it.r.matched, amount: it.r.bonus, capped: it.r.capped, day: d, createdAt: now })];
-    w.push(W.inc('secMembers/' + it.uid, { leftBal: -it.r.matched, rightBal: -it.r.matched, matchedPv: it.r.matched, balance: it.r.bonus, earnedTotal: it.r.bonus, matchEarned: it.r.bonus }));
-    w.push(W.inc('secStats/company', { matchPaid: it.r.bonus }));
-    return w;
-  };
-  for (let i = 0; i < items.length; i += 100) {
-    const part = items.slice(i, i + 100);
-    try { await fb.commit([].concat.apply([], part.map(mk))); paid += part.length; part.forEach((p) => { total += p.r.bonus; }); }
-    catch (e) {
-      if (e.status !== 409) throw e;
-      for (const it of part) { try { await fb.commit(mk(it)); paid++; total += it.r.bonus; } catch (e2) { if (e2.status !== 409) throw e2; } }   // already paid today: skipped
+// ---------- binary matching: paid INSTANTLY when an order is confirmed (the daily run is only a safety net) ----------
+// Per member: the weaker leg is matched, 1 matched PV = pvValue * matchPct% (5,000 RWF). At most dailyCap (50,000 RWF) per member per
+// Kigali day in total (secMatchDay/<day>_<uid>.paid); PV the cap leaves unpaid stays on the legs and carries forward.
+// The member document's updateTime is a precondition, so two confirmations at the same time can never pay the same PV twice.
+async function payMatching(cfg, uids, tag) {
+  const d = day(); let total = 0, count = 0;
+  uids = uids.filter((u, i) => u && uids.indexOf(u) === i);
+  const perPv = cfg.pvValue * cfg.matchPct / 100;
+  for (const uid of uids) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const docs = await fb.batchGet(['secMembers/' + uid, 'secMatchDay/' + d + '_' + uid]);
+      const m = docs['secMembers/' + uid];
+      if (!m || m.status !== 'active') break;
+      const paidToday = (docs['secMatchDay/' + d + '_' + uid] || {}).paid || 0;
+      const room = cfg.dailyCap > 0 ? cfg.dailyCap - paidToday : 0;
+      if (cfg.dailyCap > 0 && room <= 0) break;
+      const r = plan.matching(m.leftBal || 0, m.rightBal || 0, Object.assign({}, cfg, { dailyCap: room }));
+      if (r.matched <= 0 || r.bonus <= 0) break;
+      const stats = (await fb.getDoc('secStats/company')) || {};
+      const allowance = Math.max(0, Math.floor((stats.profit || 0) * cfg.matchBudgetPct / 100) - (stats.matchPaid || 0));
+      let matched = r.matched, bonus = r.bonus;
+      if (bonus > allowance) { matched = plan.round2(matched * allowance / bonus); bonus = Math.floor(matched * perPv); }
+      if (matched <= 0 || bonus <= 0) break;
+      const now = new Date();
+      try {
+        await fb.commit([
+          W.create('secLedger/match_' + tag + '_' + uid, { type: 'match', uid, pv: matched, amount: bonus, capped: r.capped, day: d, createdAt: now }),
+          W.inc('secMembers/' + uid, { leftBal: -matched, rightBal: -matched, matchedPv: matched, balance: bonus, earnedTotal: bonus, matchEarned: bonus }, m._t),
+          W.inc('secMatchDay/' + d + '_' + uid, { paid: bonus }),
+          W.inc('secStats/company', { matchPaid: bonus })]);
+        total += bonus; count++; break;
+      } catch (e) { if (e.status !== 409) throw e; }   // changed meanwhile (or already paid for this order): read again once
     }
   }
-  return { ok: true, day: d, members: paid, total, scaledDown };
+  return { members: count, total };
+}
+
+// Safety net (cron or the admin button): pays anything that instant matching missed. Safe to run any time, any number of times.
+async function runMatching() {
+  const cfg = await config(), d = day(); const uids = [];
+  await fb.listAll('secMembers', async (page) => { page.forEach((m) => { if (m.status === 'active' && (m.leftBal || 0) > 0 && (m.rightBal || 0) > 0) uids.push(m.id); }); });
+  const tag = 'sw' + d + '_' + rid(); let members = 0, total = 0;
+  for (let i = 0; i < uids.length; i += 25) { const r = await payMatching(cfg, uids.slice(i, i + 25), tag); members += r.members; total += r.total; }
+  return { ok: true, day: d, members, total, scaledDown: false };
 }
 
 async function seed(admin, b) {
