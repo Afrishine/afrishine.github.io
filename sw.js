@@ -17,7 +17,7 @@ var APP_FILES = [
   './app-features.js',
   './marketplace.js',
   './app-extras.js',
-  './afrishine-academy.js', './afrishine-security.js', './afrishine-payouts.js', './afrishine-badges.js', './afrishine-gifts.js',
+  './afrishine-academy.js', './afrishine-security.js', './afrishine-payouts.js', './api-fallback.js', './afrishine-badges.js', './afrishine-gifts.js',
   './skills-core.js', './skills-library.js', './skills-pro.js', './skills-freelance.js', './skills-community.js', './skills-booking.js',
   './pwa-gate.js','./video-thumbs.js', './academy-hero.jpg', './icon-192.png', './icon-512.png', './manifest.json'
 ];
