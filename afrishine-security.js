@@ -613,7 +613,7 @@
       var rows = []; s.forEach(function (d) { rows.push(d.data()); }); rows.sort(function (x, y) { return ms(y.createdAt) - ms(x.createdAt); });
       var root = rows.some(function (r) { return r.root; });
       var owed = 0; rows.forEach(function (r) { owed += (r.balance || 0) + (r.pendingWd || 0); });
-      b.innerHTML = '<div class="sa-card"><b>' + rows.length + ' members</b><small>Owed to members (wallets + pending withdrawals): ' + money(owed) + '</small><div class="sa-btns">' + (root ? '' : '<button type="button" class="adm-btn" data-sa="seed">Create company root account</button>') + '<button type="button" class="adm-btn" data-sa="match">Run daily matching now</button></div><small>' + (root ? '' : 'Create the company account first: it is the top of the tree (username “afrishine”). New members can use it as sponsor.') + ' Matching also runs by itself every day if you add the Vercel Cron (see the setup notes).</small></div>' +
+      b.innerHTML = '<div class="sa-card"><b>' + rows.length + ' members</b><small>Owed to members (wallets + pending withdrawals): ' + money(owed) + '</small><div class="sa-btns">' + (root ? '' : '<button type="button" class="adm-btn" data-sa="seed">Create company root account</button>') + '<button type="button" class="adm-btn" data-sa="match">Check matching (instant is automatic)</button></div><small>' + (root ? '' : 'Create the company account first: it is the top of the tree (username “afrishine”). New members can use it as sponsor.') + ' Matching also runs by itself every day if you add the Vercel Cron (see the setup notes).</small></div>' +
         rows.map(function (m) { return '<div class="sa-card row"><div class="grow"><b>@' + esc(m.username) + ' · ' + esc(m.name) + '</b><small>' + esc(m.status) + ' · sponsor @' + esc(m.sponsorUsername || '-') + ' · L ' + pvTxt(m.leftPv) + ' / R ' + pvTxt(m.rightPv) + ' PV · balance ' + money(m.balance) + '</small></div></div>'; }).join('');
     }).catch(function () { b.innerHTML = '<p class="adm-empty">Could not load members.</p>'; });
   }
@@ -640,7 +640,7 @@
     else if (a === 'pick') aDo('pick', { orderId: id }, 'Marked as picked up.', b);
     else if (a === 'wdOk') { if (confirm('Only press this after you sent the money by MoMo.')) aDo('wdDecide', { id: id, approve: true }, 'Marked as paid.', b); }
     else if (a === 'wdNo') { var n = prompt('Reason (optional)'); if (n !== null) aDo('wdDecide', { id: id, approve: false, note: n }, 'Rejected. The amount went back to the member wallet.', b); }
-    else if (a === 'match') { if (confirm('Run the matching bonus for today now? It pays each member only once per day.')) { b.disabled = true; ask('matching').then(function (r) { say('Matching done: ' + r.members + ' members, ' + money(r.total) + ' paid.'); adminPaint(); }).catch(function (er) { say(er.message); b.disabled = false; }); } }
+    else if (a === 'match') { if (confirm('Matching is paid automatically when an order is confirmed. Run a check for anything missed? It never pays the same PV twice and keeps the 50,000 RWF daily cap.')) { b.disabled = true; ask('matching').then(function (r) { say('Matching done: ' + r.members + ' members, ' + money(r.total) + ' paid.'); adminPaint(); }).catch(function (er) { say(er.message); b.disabled = false; }); } }
     else if (a === 'seed') { var un = prompt('Username for the company account', 'afrishine'); if (un) aDo('seed', { username: un }, 'Company account created.', b); }
     else if (a === 'saveCfg') {
       var tiers = {}, bad = false;
